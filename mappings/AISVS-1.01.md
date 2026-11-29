@@ -1,7 +1,7 @@
 # OWASP AISVS 1.01 Test Evidence Map
 
 **Status:** Review aid; no AISVS conformance claim  
-**Last reviewed:** 2026-11-24  
+**Last reviewed:** 2026-11-29  
 **Initial AWG code/test snapshot:** `494f2edc841ed920299c1bb5694f3c14e9a51e49`  
 **Additive review:** 2026-11-24, patch-baseline/input E2E changes based on `177fcbc`  
 **AISVS source:** tag `v1.01`, commit `3ae3af45c363467b8ad823ef79219236e67ca22f`
@@ -226,6 +226,18 @@ environment and carefully isolated fixtures. Document actual assertions and
 limitations before changing a row; do not convert a candidate into coverage
 because a command exits successfully.
 
+November 29 candidate review: N6 also needs native multi-promise readiness,
+rejection/timeout, lifecycle and observation checks after WebMCP PR 373.
+WPT `74d6562a2881` is reviewed source, not an executed pass; its whitespace
+case is ahead of open PR 393. No matrix state or browser coverage changes.
+
+Agents API 0.17/0.18 are conditional integration candidates, not installed
+mechanisms in AWG. Principal-derived resolution actors improve attribution,
+but do not close the independent-human provenance gap in C9.2.1/C9.2.9.
+Any future consumer must test actor/input spoofing, absent host principals,
+bootstrap version skew and claim scope before inheriting credit. See the
+[WordPress checklist](WORDPRESS.md#21-agents-api-017018-validation-candidates).
+
 ### 6.2 Integration prerequisites before widening capability
 
 | Prerequisite | Relevant IDs | Evidence needed before claiming the broader control |
@@ -258,6 +270,12 @@ WebMCP host. It does not run WordPress E2E, WPT, the official MCP conformance
 suite, or an AISVS audit. Separately, the November 24 isolated WordPress E2E
 returned `ACCEPTED` for 7.1.5 / 0.7.2. This bounded result does not change any
 matrix state or establish an AISVS pass. N3/N4 gain only the input subset above.
+
+November 29: full `npm test` passes with Opis 2.6.3 on PHP 8.3.36 and 8.6.0
+(Node.js 26.5.0 locally). This resolves the reproduced 2.6.0/PHP 8.6 diagnostic
+in emitted JSON; CI now selects PHP 8.3/8.6 with Node.js 24. Identifier, level
+and evidence-state counts are unchanged. This is runner compatibility evidence,
+not a new native WordPress/WebMCP or AISVS acceptance result.
 
 For an update:
 

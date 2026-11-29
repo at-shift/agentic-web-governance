@@ -1,8 +1,8 @@
 # WebMCP Mapping
 
 **Mapping version:** Draft 0.1  
-**Upstream snapshot:** 2026-11-23 Draft Community Group Report, repository reviewed 2026-11-24  
-**Last reviewed:** 2026-11-24
+**Upstream snapshot:** 2026-11-24 Draft Community Group Report, repository reviewed 2026-11-29  
+**Last reviewed:** 2026-11-29
 
 ## 1. Purpose
 
@@ -98,6 +98,28 @@ opt-in. Browser exposure is not application authority or consent to move data
 between origins. The reference deliberately omits `exposedTo`, including when
 an unsupported exposure option is supplied to its registration helper. Its
 contract test verifies this omission, not real-browser cross-origin behavior.
+
+Adopted PR 373 adds `waitForToolsUntil(promise)` and per-document readiness
+signals for asynchronous tool updates. Fulfilment, rejection, or an
+implementation-defined timeout releases each pending promise; the readiness
+bit does not establish successful registration, application authority, approval,
+or completion. It does not make `getTools()` await readiness and changing the
+bit alone does not guarantee a new observation or coalesced `toolchange` event.
+The initial document lifecycle and event coalescing remain upstream questions.
+Chrome's November 26 guide documents Chrome 160 and a 10-second escape, not a
+portable timeout or an AWG-tested browser guarantee.
+
+The existing helper registers one tool and awaits host registration; it does
+not manage asynchronous tool-set bootstrap or discovery. No readiness wrapper
+is needed for that path. A future asynchronous bootstrap must feature-detect
+the optional method, handle registration failure separately, and keep execution
+checks effective through rejected, timed-out and changing tool-set states.
+
+WPT `74d6562a2881` tests whitespace-only description rejection, while PR 393 is
+still open and the adopted draft rejects only an empty description. This is
+source drift to account for in native testing, not a new AWG rule. Issue 389
+separately proposes descendant-frame opt-in to browser-agent exposure; the
+existing page-to-page `exposedTo` boundary does not prove that unadopted rule.
 
 ## 3. Actors and authority
 
@@ -429,6 +451,12 @@ AWG protocol requirement or a claim of independently tested Blink behavior.
 
 A WebMCP adapter should test at least:
 
+- for an actual asynchronous bootstrap, readiness with multiple promises,
+  rejection, host timeout, inactive documents and Permissions Policy; distinguish
+  native discovery/observation behavior from permission and terminal outcomes;
+- select WPT cases against the adopted specification and record tests ahead of
+  it (such as whitespace-description rejection), instead of emulating them;
+
 - optional output-schema omission, isolated copies of supplied declarations,
   propagation of host rejection, and schemas covering denial, approval pending,
   uncertain outcome, and success without changing governance dispatch;
@@ -529,6 +557,9 @@ A WebMCP adapter should test at least:
 - [Pull request 345: inactive-document unregistration and registration checks](https://github.com/webmachinelearning/webmcp/pull/345)
 - [Pull request 347: duplicate-name recheck after schema serialization](https://github.com/webmachinelearning/webmcp/pull/347)
 - [Pull request 348: adopted Tool interface](https://github.com/webmachinelearning/webmcp/pull/348)
+- [Pull request 373: adopted readiness signalling](https://github.com/webmachinelearning/webmcp/pull/373)
+- [Pull request 393: proposed whitespace-description rejection](https://github.com/webmachinelearning/webmcp/pull/393)
+- [Issue 389: proposed frame opt-in to browser-agent exposure](https://github.com/webmachinelearning/webmcp/issues/389)
 - [Issue 312: proposed page-context synchronization](https://github.com/webmachinelearning/webmcp/issues/312)
 - [Pull request 296: headless browsing scenarios explicitly in scope](https://github.com/webmachinelearning/webmcp/pull/296)
 - [Pull request 217: `consequentialHint`](https://github.com/webmachinelearning/webmcp/pull/217)

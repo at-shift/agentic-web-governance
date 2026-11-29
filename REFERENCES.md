@@ -1,6 +1,6 @@
 # References and Evidence Map
 
-**Last reviewed:** 2026-11-24
+**Last reviewed:** 2026-11-29
 
 ## 1. Evidence levels
 
@@ -151,6 +151,12 @@ establish prompt-path coverage, OAuth conformance, or production deployment.
 - [Agents API 0.15.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.15.0)
 - [Agents API 0.16.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.16.0)
 - [Agents API 0.16.1 release](https://github.com/Automattic/agents-api/releases/tag/v0.16.1)
+- [Agents API 0.17.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.17.0), published 2026-11-28 (changelog dated November 27)
+- [Agents API 0.18.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.18.0), published 2026-11-29
+- [Agents API: principal-derived resolution actor](https://github.com/Automattic/agents-api/pull/594)
+- [Agents API: newest-copy lazy bootstrap](https://github.com/Automattic/agents-api/pull/595)
+- [Agents API: claim-bound chat writes](https://github.com/Automattic/agents-api/pull/586)
+- [Agents API: artifact identity normalization](https://github.com/Automattic/agents-api/pull/486)
 - [Agents API: routine scheduling and backend repair contract](https://github.com/Automattic/agents-api/pull/588)
 - [Agents API: periodic reconciliation and atomic lock takeover](https://github.com/Automattic/agents-api/pull/589)
 
@@ -173,13 +179,21 @@ particular, a suspended or awaiting workflow is nonterminal and does not
 establish human approval. Adoption should be feature-detected and adapter-based
 while the project evolves.
 
-Merged, unreleased PRs 588 and 589 add persisted schedule records,
-duplicate-chain collapse, periodic WP-Cron reconciliation, and shared atomic
-lock takeover. PR 588 also requires `repair()` on custom routine backends, a
-contract break despite the fixes' operational focus. This is a future
-integration-review candidate; the latest published release remains 0.16.1.
-AWG has no Agents API routine backend to migrate, and scheduling repair cannot
-replace authorization, side-effect idempotency, or outcome reconciliation.
+Published 0.17.0 includes PRs 588/589's scheduling repair and PR 586's
+claim-token-bound chat writes. These are no longer merely development work;
+custom routine backends need `repair()`. A chat-run bearer claim authorizes
+only its run/transcript operations, not general WordPress or AWG authority.
+
+Published 0.18.0 changes the pending-action resolver argument from a resolver
+string to `WP_Agent_Resolution_Actor`, derived from the authenticated execution
+principal. It removes caller-asserted `resolver`, strips reserved provenance
+keys, and refuses unauthenticated CLI/cron resolution without a host principal.
+This improves attribution, not independent human-decision assurance. It also
+defers symbols until the newest bundled copy boots at `plugins_loaded` priority
+0; integrations use `agents_api_loaded` or a later hook. Shared artifact-path
+normalization rejects traversal. These are implementation/compatibility review
+candidates; AWG has no Agents API resolver, routine backend, chat runtime, or
+package adopter to migrate. See the [integration checklist](mappings/WORDPRESS.md#21-agents-api-017018-validation-candidates).
 
 ### WordPress Agent User proposal [B]
 
@@ -283,7 +297,7 @@ examples. No schema-shape or authentication implementation migration is claimed.
 
 ### WebMCP [B]
 
-- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-11-23 snapshot
+- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-11-24 snapshot
 - [WebMCP repository](https://github.com/webmachinelearning/webmcp)
 - [Browser and Agent Implementation Status](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)
 - [Web Platform Tests: WebMCP source](https://github.com/web-platform-tests/wpt/tree/master/webmcp)
@@ -330,6 +344,9 @@ examples. No schema-shape or authentication implementation migration is claimed.
 - [Pull request 345: inactive-document unregistration and registration checks](https://github.com/webmachinelearning/webmcp/pull/345)
 - [Pull request 347: duplicate-name recheck after schema serialization](https://github.com/webmachinelearning/webmcp/pull/347)
 - [Pull request 348: adopted Tool interface](https://github.com/webmachinelearning/webmcp/pull/348)
+- [Pull request 373: adopted tool-readiness signalling](https://github.com/webmachinelearning/webmcp/pull/373)
+- [Pull request 393: proposed whitespace-description rejection](https://github.com/webmachinelearning/webmcp/pull/393)
+- [Issue 389: proposed iframe opt-in to user-agent tool exposure](https://github.com/webmachinelearning/webmcp/issues/389)
 - [Issue 312: proposed page-context synchronization](https://github.com/webmachinelearning/webmcp/issues/312)
 - [Pull request 296: headless browsing scenarios explicitly in scope](https://github.com/webmachinelearning/webmcp/pull/296)
 - [Pull request 217: `consequentialHint`](https://github.com/webmachinelearning/webmcp/pull/217)
@@ -491,6 +508,23 @@ renames Tool `window` to `source`; record it when selecting a native-browser
 suite. WebMCP main also links `@w3c/webmcp-polyfill`; a linked package is not a
 reason to add a dependency or equate polyfill tests with native behavior.
 
+PR 373 merged November 24 and adds `waitForToolsUntil()` plus per-document
+readiness in observations. Promise rejection or a host timeout also clears a
+pending signal; readiness is not successful registration, authority, or an
+execution result. The current algorithm does not make `getTools()` wait or
+guarantee a fresh observation when readiness changes. Chrome's November 26
+guide describes Chrome 160 support and a 10-second escape; that duration is
+implementation-specific and is not a native-browser result from AWG. The
+single-tool registration helper needs no new discovery/readiness dependency.
+
+WPT commit [`74d6562a2881`](https://github.com/web-platform-tests/wpt/commit/74d6562a288190d1a8d3c40033a07036ecf30fa6)
+adds ASCII-whitespace-description rejection while specification PR 393 remains
+open and the adopted draft rejects only empty descriptions. Keep this test/spec
+difference explicit; do not add speculative trimming or claim that all WPT
+cases implement the adopted contract. Issue 389's cross-origin iframe opt-in
+for user-agent observations is also a proposal; existing page-to-page opt-in
+is not proof of that separate proposed browser-agent boundary.
+
 ### A2A Protocol [B]
 
 - [A2A 1.0 specification](https://a2a-protocol.org/latest/specification/)
@@ -514,6 +548,8 @@ dependency or a claim of universal adoption.
 - [`truschery/kanon` for PHP](https://packagist.org/packages/truschery/kanon)
 - [Ajv JSON Schema validator](https://ajv.js.org/)
 - [Opis JSON Schema for PHP](https://opis.io/json-schema/)
+- [Opis JSON Schema 2.6.3](https://github.com/opis/json-schema/releases/tag/2.6.3), published 2026-11-24
+- [Opis PHP 8.6 compatibility fix](https://github.com/opis/json-schema/commit/38a6ff00d7fc0012f68980b31e2b780e9a2304fa)
 
 Project use: RFC 0001 uses JCS as the deterministic serialization layer for
 exact-action approval hashes and Draft 2020-12 for the machine-readable action
@@ -522,6 +558,13 @@ its I-JSON number and Unicode constraints require an additional project
 profile. The listed libraries form the draft cross-runtime conformance paths;
 lockfiles, strict parsers, and project fixtures remain authoritative for the
 tested dependency versions.
+
+The November 29 review reproduced a local PHP 8.6 runner failure with pinned
+Opis 2.6.0: its deprecated `spl_object_hash()` diagnostic polluted emitted JSON.
+Released 2.6.3 includes the upstream PHP 8.6 fix plus schema bug fixes. Update
+only that locked package and add PHP 8.6 beside 8.3 in CI. Full suites pass on
+both runtimes with unchanged canonical bytes and outcome fixtures. This is
+verification-tool compatibility, not a new WordPress E2E or acceptance result.
 
 ## 5. Japan profile sources
 
@@ -567,7 +610,7 @@ replace contract review.
 
 ### Incident monitoring
 
-- [IPA: AI Security Bulletin](https://www.ipa.go.jp/digital/ai/security/ai-security-bulletin.html), latest listed issue: 2026-11-13; index reviewed: 2026-11-24
+- [IPA: AI Security Bulletin](https://www.ipa.go.jp/digital/ai/security/ai-security-bulletin.html), latest listed issue: 2026-11-13; index reviewed: 2026-11-29
 
 Project use: discover incident and threat reports relevant to the Japan profile
 and deployment review. This is an official digest of other reports, not an
@@ -861,3 +904,53 @@ release or contract; do not turn every upstream edit into an AWG requirement.
   arXiv revision histories yield no confirmed control change. METI landing
   pages returned HTTP 403 on retry; official indexed sources identify guideline
   1.2 and the 2025 checklist, so full direct verification remains partial.
+
+
+### Review window: 2026-11-24 to 2026-11-29
+
+- Adopted WebMCP PR 373 adds readiness signalling; November 24 draft and
+  November 26 Chrome guide reviewed. Readiness can clear on rejection/timeout,
+  does not gate application authority, and does not make `getTools()` wait.
+  Native multi-promise, timeout, lifecycle and observation tests are candidates;
+  the existing single-tool helper is unchanged.
+- WPT `74d6562a2881` adds whitespace-description rejection ahead of open PR 393.
+  Keep the selected test revision and adopted specification distinct. Do not
+  rewrite descriptions or add a speculative host emulation. Issue 389's
+  iframe-to-user-agent exposure restriction remains open; no new opt-in rule
+  or browser isolation guarantee is adopted here. Issue 361 remains open.
+- Published Agents API 0.17.0 / 0.18.0 are implementation/compatibility
+  candidates: routine `repair()`, bearer claim scope, authenticated resolution
+  actors, deferred newest-copy bootstrap, and artifact identity normalization.
+  Resolver provenance does not satisfy RFC 0003 human assurance by itself.
+  There is no existing AWG consumer to migrate or acceptance result for these
+  releases. Agent User remains open.
+- WordPress 7.2 RC 3 is published, not stable or AWG-accepted. No new Abilities
+  API directory commit was found in this window. MCP Adapter remains 0.7.2;
+  trunk dependency/tooling maintenance does not advance the tested plugin.
+  Retain WordPress 7.1.5 / Adapter 0.7.2 and historical November 24 acceptance.
+- MCP: published release-cycle/roadmap and documentation corrections clarify
+  subscription notification metadata, multi-select elicitation enums and
+  current-version links. They select no new wire revision; no subscription,
+  elicitation or sampling implementation is added. Official conformance main
+  has no new commits in the window and was not run against AWG. A2A changes
+  concern documentation deployment, SDK/install guidance and links, not a
+  protocol migration.
+- AISVS remains v1.01 and ACS remains release 0.1.5. Review their existing
+  evidence boundaries without changing matrix states or asserting conformance.
+  OWASP's November 10 guide and NIST's October 27 tenets add no new selected
+  requirement; reader comments are not NIST requirements. IPA's bulletin and
+  business-guideline group remain dated November 13 and 18 respectively.
+- AISI still lists evaluation guide 1.20; PPC and the six cited arXiv histories
+  yield no confirmed control change. METI landing pages returned HTTP 403 on
+  retry; official indexed material still identifies guideline 1.2 and the
+  2025 checklist. Preserve partial retrieval rather than claim complete review.
+- Verification dependency: the default PHP 8.6 run failed on Opis 2.6.0's
+  deprecated object-hash call polluting emitted JSON. Upgrade only the locked
+  package to released 2.6.3 and add PHP 8.3/8.6 CI coverage. Both full local
+  suites pass with unchanged canonical bytes/outcomes; diagnostics are not
+  suppressed. This fixes a reproduced tool failure rather than creating mock
+  coverage or changing the AWG protocol.
+- Scope: reference helpers and WordPress/E2E version pins are unchanged. The
+  executable verification dependency and CI matrix change; draft.8 records
+  that compatibility milestone after successful CI. No new E2E ACCEPTED,
+  production deployment, native-browser result or AISVS conformance is claimed.

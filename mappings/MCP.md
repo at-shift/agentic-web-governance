@@ -2,7 +2,7 @@
 
 **Mapping version:** Draft 0.1  
 **Protocol baseline:** MCP 2026-07-28  
-**Last reviewed:** 2026-11-24
+**Last reviewed:** 2026-11-29
 
 ## 1. Purpose
 
@@ -70,6 +70,15 @@ destination approval, cross-origin credential isolation, upload-state binding,
 replay controls, and authoritative completion. A transfer ticket or HTTP success
 does not establish application authorization or completion of the business
 action. AWG adds no file adapter or requirement from this proposal.
+
+The November 29 review records merged PRs 3586/3587: examples now carry
+subscription IDs and the appropriate `subscriptions/listen` selection, distinguish
+supported multi-select enum arrays in elicitation, and use version-specific
+links. These clarify the current contract rather than introduce a wire
+revision. AWG has no subscription, elicitation or sampling adapter to migrate.
+The published [release-cycle page](https://modelcontextprotocol.io/community/release-cycle)
+and roadmap describe the six-month cadence and next release planning, not a
+shipped replacement for MCP 2026-07-28.
 
 ## 3. Request mapping
 

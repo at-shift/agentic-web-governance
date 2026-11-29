@@ -3,7 +3,7 @@
 **Mapping version:** Draft 0.1  
 **Target baseline:** WordPress 7.1+
 
-**Last reviewed:** 2026-11-24
+**Last reviewed:** 2026-11-29
 
 ## 1. Purpose
 
@@ -31,7 +31,7 @@ WordPress MCP Adapter
   - server and permission integration
   - protocol observability
 
-Automattic Agents API, optional integration (0.16.1 reviewed)
+Automattic Agents API, optional integration (0.18.0 reviewed, not installed)
   - execution-principal and agent contracts
   - access-grant and authorization contracts
   - action/tool policy contracts
@@ -63,12 +63,37 @@ Cancellation fencing and durable results reduce ambiguity but do not by
 themselves prove that no external effect occurred or that authoritative
 application state now matches the requested outcome.
 
-Merged but unreleased Agents API PRs 588 and 589 add schedule-record caching,
-duplicate-chain collapse, periodic reconciliation, and atomic lock takeover.
-Custom routine backends must implement the new `repair()` method. Review that
-contract and recovery/concurrency tests before any future integration; AWG has
-no such backend today and does not claim compatibility with these unreleased
-changes. Keep published 0.16.1 distinct from upstream development work.
+Published Agents API 0.17.0 includes PRs 588/589's scheduling repair and
+claim-bound writes for external chat runtimes. Version 0.18.0 includes
+principal-derived pending-action resolution, newest-copy lazy bootstrap, and
+artifact identity normalization. These optional contracts have been reviewed,
+not installed or accepted by AWG's read-only reference path.
+
+### 2.1 Agents API 0.17/0.18 validation candidates
+
+Before adding or upgrading an actual consumer:
+
+- custom routine backends implement `repair()`; test duplicate scheduling,
+  lock takeover and recovery without repeating business effects;
+- chat-write bearer claims stay bound to the claimed run/transcript; reject
+  foreign or stale claims, and preserve cancellation and application authority;
+- resolvers accept `WP_Agent_Resolution_Actor` instead of a resolver string,
+  persist trusted actor provenance, and ignore spoofed payload/context fields;
+  CLI/cron without an authenticated host principal remains denied;
+- integrations register bundled copies without reading runtime symbols early,
+  then use `agents_api_loaded` or a later hook after `plugins_loaded` priority 0;
+  test version skew, duplicate copies, and late loading;
+- package consumers use the shared artifact identity contract and reject
+  absolute/traversal paths, including backslash variants, without rejecting a
+  legitimate segment merely because it contains `..`.
+
+An actor snapshot attributes an authenticated execution; a browser cookie or
+Application Password does not prove that a human made the decision outside the
+agent's authority. Approval still needs RFC 0003's independent verifier,
+action/principal binding and execution-time checks. These are conditional
+integration prerequisites, not new tests or an instruction to create a missing
+Agents API adapter. The installed E2E baseline stays WordPress 7.1.5 / official
+MCP Adapter 0.7.2.
 
 ## 3. Core mapping
 

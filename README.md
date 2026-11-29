@@ -154,7 +154,10 @@ composer install
 npm test
 ```
 
-Dependency versions are pinned in `package-lock.json` and `composer.lock`.
+Dependency versions are pinned in `package-lock.json` and `composer.lock`. The PHP
+validation path uses Opis JSON Schema 2.6.3, including its PHP 8.6 compatibility
+fix; CI tests PHP 8.3 and 8.6. This runner coverage does not establish that the
+WordPress E2E stack was accepted on both PHP versions.
 
 The [AISVS 1.01 test evidence map](mappings/AISVS-1.01.md) compares selected
 security-verification chapters with existing assertions and records missing
