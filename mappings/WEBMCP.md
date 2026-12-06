@@ -1,8 +1,8 @@
 # WebMCP Mapping
 
 **Mapping version:** Draft 0.1  
-**Upstream snapshot:** 2026-11-24 Draft Community Group Report, repository reviewed 2026-11-29  
-**Last reviewed:** 2026-11-29
+**Upstream snapshot:** 2026-12-04 Draft Community Group Report, repository reviewed 2026-12-06  
+**Last reviewed:** 2026-12-06
 
 ## 1. Purpose
 
@@ -101,7 +101,7 @@ contract test verifies this omission, not real-browser cross-origin behavior.
 
 Adopted PR 373 adds `waitForToolsUntil(promise)` and per-document readiness
 signals for asynchronous tool updates. Fulfilment, rejection, or an
-implementation-defined timeout releases each pending promise; the readiness
+implementation-defined timeout releases each call; the readiness
 bit does not establish successful registration, application authority, approval,
 or completion. It does not make `getTools()` await readiness and changing the
 bit alone does not guarantee a new observation or coalesced `toolchange` event.
@@ -120,6 +120,22 @@ still open and the adopted draft rejects only an empty description. This is
 source drift to account for in native testing, not a new AWG rule. Issue 389
 separately proposes descendant-frame opt-in to browser-agent exposure; the
 existing page-to-page `exposedTo` boundary does not prove that unadopted rule.
+
+Merged PR 400 gives each readiness call its own count and once-only release,
+including repeated calls with the same Promise. Test duplicate-promise calls
+with overlapping timeouts and settlement after timeout; one completion must
+not release another call or decrement twice. PR 404 defaults `exposedTo` to
+`[]`, explicitly exposing only to same-origin documents. The helper already
+omits exposure options, so no implementation change or fallback is needed.
+
+PR 375 adds the separate `generalized-tool-calling.md` explainer. Proposed
+`window.toolManager`, window-scoped discovery, serializable values and
+natural-language metadata separation are not replacement IDL in the current
+Draft Report. WPT `1fcfb4937762` adds tentative ToolManager cases; PRs 407/408
+remain open. Review host API availability, document ownership, exposure,
+lifecycle and data-transfer semantics before any actual migration. Retain the
+current helper contract; do not add speculative dual APIs or copy proposed
+Permissions Policy removal into the existing authority boundary.
 
 ## 3. Actors and authority
 
@@ -558,6 +574,9 @@ A WebMCP adapter should test at least:
 - [Pull request 347: duplicate-name recheck after schema serialization](https://github.com/webmachinelearning/webmcp/pull/347)
 - [Pull request 348: adopted Tool interface](https://github.com/webmachinelearning/webmcp/pull/348)
 - [Pull request 373: adopted readiness signalling](https://github.com/webmachinelearning/webmcp/pull/373)
+- [Pull request 400: independent readiness-call accounting](https://github.com/webmachinelearning/webmcp/pull/400)
+- [Pull request 404: default empty exposure list](https://github.com/webmachinelearning/webmcp/pull/404)
+- [PR 375: separate generic-calling explainer](https://github.com/webmachinelearning/webmcp/pull/375)
 - [Pull request 393: proposed whitespace-description rejection](https://github.com/webmachinelearning/webmcp/pull/393)
 - [Issue 389: proposed frame opt-in to browser-agent exposure](https://github.com/webmachinelearning/webmcp/issues/389)
 - [Issue 312: proposed page-context synchronization](https://github.com/webmachinelearning/webmcp/issues/312)

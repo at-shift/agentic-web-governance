@@ -1,7 +1,7 @@
 # WebMCP Reference Adapter
 
 **Status:** Experimental, read-only reference implementation  
-**Upstream:** WebMCP Draft Community Group Report, 24 November 2026  
+**Upstream:** WebMCP Draft Community Group Report, 4 December 2026  
 **API:** Imperative `document.modelContext.registerTool()`
 
 This directory demonstrates a narrow WebMCP protocol adapter around the AWG
@@ -25,6 +25,13 @@ or timed-out readiness promise is not successful registration or authorization.
 The native multi-promise/lifecycle tests remain compatibility candidates.
 WPT whitespace-description tests are ahead of open spec PR 393; the helper does
 not pre-empt that proposal by trimming or rewriting descriptions.
+
+The December 6 review retains that implementation: PR 400 fixes readiness
+accounting per call, and PR 404's empty exposure default agrees with the
+helper's same-origin omission. PR 375's ToolManager design is a separate
+explainer with tentative WPT cases, not replacement registration IDL in the
+Draft Report. No speculative ToolManager wrapper is added; native repeated-
+promise, timeout and future API-migration tests remain candidates.
 
 The updated draft fires `toolactivated` after callback invocation. The helper
 does not rely on that event to authorize execution. Associated-document and

@@ -2,7 +2,7 @@
 
 **Mapping version:** Draft 0.1  
 **Protocol baseline:** MCP 2026-07-28  
-**Last reviewed:** 2026-11-29
+**Last reviewed:** 2026-12-06
 
 ## 1. Purpose
 
@@ -79,6 +79,16 @@ revision. AWG has no subscription, elicitation or sampling adapter to migrate.
 The published [release-cycle page](https://modelcontextprotocol.io/community/release-cycle)
 and roadmap describe the six-month cadence and next release planning, not a
 shipped replacement for MCP 2026-07-28.
+
+Merged [PR 3537](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3537)
+clarifies opaque-token validation in the published authorization tutorial:
+issuer validation APIs/SDKs or introspection can validate tokens; `active`
+alone is insufficient without the intended audience and future expiry. Missing
+scope produces authorization/step-up handling rather than treating a valid
+token as unauthenticated, and introspection outages remain availability errors.
+Future OAuth integrations must test those distinctions and expiry-bounded
+caches. This changes no selected wire revision and is not OAuth coverage from
+AWG's Application Password E2E.
 
 ## 3. Request mapping
 

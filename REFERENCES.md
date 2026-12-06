@@ -1,6 +1,6 @@
 # References and Evidence Map
 
-**Last reviewed:** 2026-11-29
+**Last reviewed:** 2026-12-06
 
 ## 1. Evidence levels
 
@@ -91,6 +91,14 @@ is prerelease work. November 23 development commit
 revalidates input changed by sanitization before callbacks; keep that in the
 7.2 validation candidate rather than attributing it to 7.1.5.
 
+December 3 Core main commit
+[`9fe0c057a65a`](https://github.com/WordPress/wordpress-develop/commit/9fe0c057a65a8813218874f307d1145c59c353e4)
+marks output-error changes as 7.3 development, not WordPress 7.2 RC behavior.
+Schema mismatch and filter rejection get distinct codes after execution;
+effects may already exist. Preserve outcome reconciliation before retrying.
+WordPress 7.2 RC 4 is published prerelease software; the accepted local stack
+remains 7.1.5 / Adapter 0.7.2.
+
 ### Official WordPress MCP Adapter [A]
 
 - [WordPress MCP Adapter repository](https://github.com/WordPress/mcp-adapter)
@@ -141,6 +149,12 @@ denial. Its older-client header fix does not relax `2026-07-28` requirements;
 a headerless current-revision request is still refused. These tests do not
 establish prompt-path coverage, OAuth conformance, or production deployment.
 
+MCP Adapter [PR 413](https://github.com/WordPress/mcp-adapter/pull/413) is merged but unreleased: STDIO flushes its runtime object
+cache before each message where supported. HTTP is unaffected. A future STDIO
+integration must test external state/permission changes in one long-lived
+process and unsupported flush backends. The current HTTP-only E2E does not
+prove this path; do not attribute the trunk fix to released 0.7.2.
+
 ### Automattic Agents API [B]
 
 - [Automattic Agents API repository](https://github.com/Automattic/agents-api)
@@ -153,6 +167,9 @@ establish prompt-path coverage, OAuth conformance, or production deployment.
 - [Agents API 0.16.1 release](https://github.com/Automattic/agents-api/releases/tag/v0.16.1)
 - [Agents API 0.17.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.17.0), published 2026-11-28 (changelog dated November 27)
 - [Agents API 0.18.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.18.0), published 2026-11-29
+- [Agents API 0.19.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.19.0), published 2026-12-01
+- [Agents API 0.20.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.20.0), published 2026-12-03
+- [Agents API 0.21.0 release](https://github.com/Automattic/agents-api/releases/tag/v0.21.0), published 2026-12-03
 - [Agents API: principal-derived resolution actor](https://github.com/Automattic/agents-api/pull/594)
 - [Agents API: newest-copy lazy bootstrap](https://github.com/Automattic/agents-api/pull/595)
 - [Agents API: claim-bound chat writes](https://github.com/Automattic/agents-api/pull/586)
@@ -194,6 +211,16 @@ defers symbols until the newest bundled copy boots at `plugins_loaded` priority
 normalization rejects traversal. These are implementation/compatibility review
 candidates; AWG has no Agents API resolver, routine backend, chat runtime, or
 package adopter to migrate. See the [integration checklist](mappings/WORDPRESS.md#21-agents-api-017018-validation-candidates).
+
+Released Agents API 0.19.0 derives caller identity server-side, restricts
+model-driven pending-action resolution, defaults autonomous capabilities to a
+read-only allowlist, and reports unreadable transcripts instead of treating
+them as empty. It also changes scoped-drain claims/recovery and scheduler policy.
+Version 0.20.0 adds interval `first_run` anchors; 0.21.0 adds required backend
+`next_runs()`, a status read that does not repair. These are conditional
+[implementation/compatibility candidates](mappings/WORDPRESS.md#22-agents-api-019021-validation-candidates),
+not installed features or an AWG approval assurance result. No missing Agents
+API consumer is created to exercise the announcements.
 
 ### WordPress Agent User proposal [B]
 
@@ -297,7 +324,7 @@ examples. No schema-shape or authentication implementation migration is claimed.
 
 ### WebMCP [B]
 
-- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-11-24 snapshot
+- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-12-04 snapshot
 - [WebMCP repository](https://github.com/webmachinelearning/webmcp)
 - [Browser and Agent Implementation Status](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)
 - [Web Platform Tests: WebMCP source](https://github.com/web-platform-tests/wpt/tree/master/webmcp)
@@ -345,6 +372,9 @@ examples. No schema-shape or authentication implementation migration is claimed.
 - [Pull request 347: duplicate-name recheck after schema serialization](https://github.com/webmachinelearning/webmcp/pull/347)
 - [Pull request 348: adopted Tool interface](https://github.com/webmachinelearning/webmcp/pull/348)
 - [Pull request 373: adopted tool-readiness signalling](https://github.com/webmachinelearning/webmcp/pull/373)
+- [Pull request 400: per-call readiness tracking](https://github.com/webmachinelearning/webmcp/pull/400)
+- [Pull request 404: empty default exposure list](https://github.com/webmachinelearning/webmcp/pull/404)
+- [Generic tool-calling explainer](https://github.com/webmachinelearning/webmcp/blob/main/generalized-tool-calling.md), merged separately by PR 375
 - [Pull request 393: proposed whitespace-description rejection](https://github.com/webmachinelearning/webmcp/pull/393)
 - [Issue 389: proposed iframe opt-in to user-agent tool exposure](https://github.com/webmachinelearning/webmcp/issues/389)
 - [Issue 312: proposed page-context synchronization](https://github.com/webmachinelearning/webmcp/issues/312)
@@ -525,6 +555,22 @@ cases implement the adopted contract. Issue 389's cross-origin iframe opt-in
 for user-agent observations is also a proposal; existing page-to-page opt-in
 is not proof of that separate proposed browser-agent boundary.
 
+Merged PR 400 replaces readiness promise-set tracking with independent
+per-call counts and once-only release. Reusing the same promise must not let
+one timeout release another call; settlement after timeout must not decrement
+twice. PR 404 defaults `exposedTo` to `[]`, explicitly retaining same-origin
+exposure. The helper already omits that option and needs no implementation
+change. PR 395's example uses `Promise.allSettled()` to await every registration
+attempt, including refusals; settlement still proves neither registration
+success nor authorization or a completed effect.
+
+PR 375 merges a separate generic-calling explainer, not replacement IDL in the
+Draft Report. WPT [`1fcfb4937762`](https://github.com/web-platform-tests/wpt/commit/1fcfb49377623057d50e70ab8cb8ec90831c23d1)
+adds tentative `window.toolManager` cases. Preserve that distinction before
+migrating registration, cloning or discovery. PRs 407/408's annotation defaults
+and `window.getTools()` remain open; the current helper retains
+`document.modelContext.registerTool()` with no speculative fallback.
+
 ### A2A Protocol [B]
 
 - [A2A 1.0 specification](https://a2a-protocol.org/latest/specification/)
@@ -610,7 +656,7 @@ replace contract review.
 
 ### Incident monitoring
 
-- [IPA: AI Security Bulletin](https://www.ipa.go.jp/digital/ai/security/ai-security-bulletin.html), latest listed issue: 2026-11-13; index reviewed: 2026-11-29
+- [IPA: AI Security Bulletin](https://www.ipa.go.jp/digital/ai/security/ai-security-bulletin.html), latest listed issue: 2026-11-13; index reviewed: 2026-12-06
 
 Project use: discover incident and threat reports relevant to the Japan profile
 and deployment review. This is an official digest of other reports, not an
@@ -637,7 +683,7 @@ application-security checks.
 ### OWASP Agent Control Standard [B]
 
 - [ACS project introduction](https://genai.owasp.org/resource/agent-control-standard-acs/)
-- [ACS release 0.1.5](https://github.com/GenAI-Security-Project/agent-control-standard/releases/tag/v0.1.5), commit `e2519b99ef0fc9bca7ee6d37e0ac0aa0234f1780`
+- [ACS release 0.1.6](https://github.com/GenAI-Security-Project/agent-control-standard/releases/tag/v0.1.6), commit `8eae5e395a30fae5ea106406bab9d16c9306b276`
 
 Project use: compare runtime decision hooks, authorization boundaries, and
 audit semantics with AWG. Release 0.1.5 changes HMAC derivation, response binding,
@@ -649,6 +695,17 @@ or commit and relevant profile, not just the schema namespace. A Guardian's
 verdict is distinct from its enforced outcome. ACS-Core or a reference
 implementation does not establish AWG conformance, independent human approval,
 or complete bypass coverage; no ACS adapter is added from this review.
+
+Selected comparison now uses release 0.1.6 and specification namespace 0.1.0,
+with Core/Trace responsibility boundaries kept separate from experimental
+Crypto/lab claims. The release requires gateway client authentication when it
+holds a model key, signs TypeScript Guardian exchanges, and blocks invalid
+signatures and more transport failures. Its Claude Code shim can record
+`unenforced` for a result denial the host cannot enact; a deny verdict is not
+proof of withholding. A published Codex hook is an upstream adapter, not an
+installed AWG component. No ACS acceptance or independent-human assurance
+follows. December 4 main/site fixes listed after the tag, including AgBOM
+inventory confinement, are not in the pinned v0.1.6 artifact.
 
 ### NIST agent-identity design tenets [C]
 
@@ -954,3 +1011,54 @@ release or contract; do not turn every upstream edit into an AWG requirement.
   executable verification dependency and CI matrix change; draft.8 records
   that compatibility milestone after successful CI. No new E2E ACCEPTED,
   production deployment, native-browser result or AISVS conformance is claimed.
+
+
+### Review window: 2026-11-29 to 2026-12-06
+
+- Adopted WebMCP: December 4 draft includes per-call readiness release
+  (PR 400), explicit same-origin default `exposedTo: []` (PR 404), and an
+  all-registration-attempts example (PR 395). The single-tool helper already matches
+  the exposure boundary and uses no readiness wrapper; runtime remains unchanged.
+- PR 375 merges a separate generic tool-calling explainer. WPT `1fcfb4937762`
+  tests its tentative ToolManager API, not an adopted replacement for the
+  current registration IDL. Open PRs 407/408 and whitespace PR 393 remain
+  proposals. Chrome's imperative guide is still dated November 26. Native
+  duplicate-promise/timeout and future API migration tests are candidates;
+  neither WPT nor a native browser was run here.
+- Published Agents API 0.19.0-0.21.0 are implementation/compatibility
+  candidates for trusted caller identity, model resolution restrictions,
+  autonomous allowlists, unreadable transcripts, claim release and scheduling.
+  Third-party routine backends need `next_runs()` as well as `repair()`.
+  No Agents API runtime/backend is present in AWG; no new adapter is added.
+- WordPress 7.2 RC 4 is published, not stable or AWG-accepted. Core main's
+  output errors explicitly target 7.3 development, with distinct post-execution
+  schema/filter codes. Test effects and recovery before any future adoption;
+  an error does not establish rollback. Category typing maintenance adds no
+  required application change.
+- Official MCP Adapter remains 0.7.2. Merged, unreleased PR 413 refreshes
+  long-lived STDIO runtime caches. Verify cross-message state/permission changes
+  and backend flush support before using that path; HTTP acceptance does not
+  cover it. Preserve WordPress 7.1.5 / Adapter 0.7.2 and historical November 24
+  E2E evidence. Agent User stays open.
+- ACS 0.1.6 is pinned by release/commit, retaining spec namespace 0.1.0.
+  Review real host enforcement, signed exchanges and gateway authentication;
+  distinguish `unenforced` from withheld results and post-tag site fixes from
+  released artifacts. No ACS hook is installed or acceptance claimed.
+- MCP's merged opaque-token tutorial clarifies audience/expiry, scopes and
+  introspection outages; it changes no selected wire revision. Application
+  Password tests do not establish OAuth coverage. Official conformance has no
+  new main commits and was not run here. A2A edits concern dependencies and
+  integration/partner lists, not a protocol migration.
+- AISVS stays v1.01 at the selected commit; matrix IDs/levels/states remain
+  unchanged. Review N2/N4/N6 and conditional integration prerequisites using
+  these upstream changes, without interpreting announcements as test coverage.
+  OWASP's November 10 guide and NIST's October 27 design tenets add no selected
+  normative revision; reader comments remain separate.
+- Japan/research: IPA bulletin and guideline group remain dated November 13/18;
+  AISI lists evaluation guide 1.20. PPC and the six cited arXiv revision histories
+  give no confirmed control change. Direct METI pages remain inaccessible on
+  retry; indexed official material identifies guideline 1.2 and the 2025
+  checklist. Retain partial verification rather than assert full retrieval.
+- Scope: six documentation files only. Runtime, dependencies, test assertions,
+  version pins and acceptance remain unchanged. Keep draft.8; no Release or
+  public-site deployment is needed for this review.

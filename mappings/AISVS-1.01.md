@@ -1,7 +1,7 @@
 # OWASP AISVS 1.01 Test Evidence Map
 
 **Status:** Review aid; no AISVS conformance claim  
-**Last reviewed:** 2026-11-29  
+**Last reviewed:** 2026-12-06  
 **Initial AWG code/test snapshot:** `494f2edc841ed920299c1bb5694f3c14e9a51e49`  
 **Additive review:** 2026-11-24, patch-baseline/input E2E changes based on `177fcbc`  
 **AISVS source:** tag `v1.01`, commit `3ae3af45c363467b8ad823ef79219236e67ca22f`
@@ -237,6 +237,21 @@ but do not close the independent-human provenance gap in C9.2.1/C9.2.9.
 Any future consumer must test actor/input spoofing, absent host principals,
 bootstrap version skew and claim scope before inheriting credit. See the
 [WordPress checklist](WORDPRESS.md#21-agents-api-017018-validation-candidates).
+
+December 6 candidate review: N2/N4 should include WordPress 7.3-development
+output-schema/filter errors after an effect; these are not 7.2 or current E2E
+behavior. A future long-lived STDIO path needs cross-message permission/state
+refresh tests for unreleased Adapter PR 413. N6 adds repeated readiness calls
+and timeout/settlement races, while tentative ToolManager WPT cases remain
+separate from the adopted Draft Report.
+
+Agents API 0.19-0.21 trusted-identity/allowlist and routine changes are untested
+integration candidates. ACS comparison now pins 0.1.6 at
+`8eae5e395a30fae5ea106406bab9d16c9306b276` (spec namespace 0.1.0): its
+`unenforced` host outcome reinforces the distinction between a deny verdict
+and actual withholding. Neither upstream controls nor signed exchanges close
+AWG's independent-human or durable-effect proof gaps. No row ID, level, state,
+assertion or acceptance result changes in this documentation review.
 
 ### 6.2 Integration prerequisites before widening capability
 

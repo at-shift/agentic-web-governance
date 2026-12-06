@@ -3,7 +3,7 @@
 **Mapping version:** Draft 0.1  
 **Target baseline:** WordPress 7.1+
 
-**Last reviewed:** 2026-11-29
+**Last reviewed:** 2026-12-06
 
 ## 1. Purpose
 
@@ -31,7 +31,7 @@ WordPress MCP Adapter
   - server and permission integration
   - protocol observability
 
-Automattic Agents API, optional integration (0.18.0 reviewed, not installed)
+Automattic Agents API, optional integration (0.21.0 reviewed, not installed)
   - execution-principal and agent contracts
   - access-grant and authorization contracts
   - action/tool policy contracts
@@ -94,6 +94,24 @@ action/principal binding and execution-time checks. These are conditional
 integration prerequisites, not new tests or an instruction to create a missing
 Agents API adapter. The installed E2E baseline stays WordPress 7.1.5 / official
 MCP Adapter 0.7.2.
+
+### 2.2 Agents API 0.19/0.21 validation candidates
+
+Published 0.19.0 derives session/run-control identities server-side, strips
+model-supplied principals, restricts model-driven resolution and self-resolution,
+and defaults autonomous capabilities to a read-only allowlist. Before a future
+consumer claims compatibility, test spoofed identity, user restoration after
+channel execution, host overrides and deny precedence, and unreadable
+transcripts remaining errors rather than empty history. Those mechanisms do
+not substitute for independent human-decision provenance.
+
+Scoped-drain claim release and scheduler policy also change; verify stop/budget
+recovery without duplicate effects. Version 0.20.0 adds interval-only positive
+`first_run` anchors without resetting existing chains when anchors are
+recomputed. Version 0.21.0 adds required backend `next_runs(array $routine_ids)`;
+validate missing/unknown IDs and confirm status reads perform no repairs.
+AWG implements none of these consumers; these are conditional integration
+candidates, not new local coverage or a reason to add an adapter.
 
 ## 3. Core mapping
 
@@ -202,6 +220,14 @@ separate synthetic gate does not extend the shipped site-summary allowlist.
 The current sessionless revision still requires its version header; 0.7.2's
 older-client compatibility fix does not widen AWG's protocol baseline.
 
+Merged, unreleased official Adapter [PR 413](https://github.com/WordPress/mcp-adapter/pull/413) flushes runtime object caches
+before each STDIO message when the cache supports `flush_runtime`. HTTP calls
+are separate requests and are not affected. The current E2E uses HTTP only.
+Before a STDIO integration, verify permission revocation and external target
+changes across messages in one process, including unsupported flush backends;
+do not clear a site's whole persistent cache or assume this fix shipped in
+0.7.2. The governance gate's request-local allow memo is not native STDIO proof.
+
 ### 4.2 WordPress 7.2 validation candidate
 
 Merged development commit `1881d63d19` adds `required_capabilities` to Abilities.
@@ -269,6 +295,19 @@ value; unchanged input should not trigger redundant validation. The current
 also reject empty users-query slugs/usernames and declare URI format for
 content-query links; validate those before exposing either query Ability.
 Neither RC 2 publication nor merged development code establishes AWG acceptance.
+
+### 4.3 WordPress 7.3 development output-error candidate
+
+Core main commit
+[`9fe0c057a65a`](https://github.com/WordPress/wordpress-develop/commit/9fe0c057a65a8813218874f307d1145c59c353e4)
+marks these changes `@since 7.3.0`: output validation runs after execution;
+schema mismatch uses `ability_output_schema_mismatch`, and a false validation
+filter uses `ability_output_rejected`. Custom filter errors pass through.
+Before adoption, test a committed effect followed by either output error,
+retain authoritative result/uncertainty, and reconcile before retrying. Read-only
+annotations change error messaging, not authority or proof of no side effect.
+This is neither 7.2 RC 4 behavior nor a tested 7.1.5 migration; the reference
+owns no decoder for these unreleased error codes.
 
 ## 5. Ability metadata
 
