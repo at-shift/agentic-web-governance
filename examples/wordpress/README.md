@@ -4,7 +4,7 @@
 
 **WordPress:** 7.1+
 
-**MCP Adapter:** Official WordPress MCP Adapter 0.7.2
+**MCP Adapter:** Official WordPress MCP Adapter 0.7.3 (local tested Core: 7.2)
 
 This directory contains the first executable WordPress integration. It keeps
 WordPress Abilities as the capability registry and the official MCP Adapter as
@@ -93,7 +93,7 @@ The repository-level boundary tests do not require WordPress:
 npm run test:wordpress
 ```
 
-For acceptance against actual WordPress 7.1.5 and the official MCP Adapter 0.7.2,
+For acceptance against actual WordPress 7.2 and the official MCP Adapter 0.7.3,
 use the isolated local environment in [`e2e/`](e2e/):
 
 ```sh
@@ -170,6 +170,14 @@ this does not claim 7.2, OAuth, or native-browser acceptance.
 This result satisfies the Stage 1 reference-path exit condition. It is not a
 claim of production readiness, full specification conformance, or portability
 beyond the WordPress adapter.
+
+On 2026-12-13, isolated E2E returned `ACCEPTED` on WordPress 7.2 / Adapter
+0.7.3. It adds combined required-capability denial on direct/REST/MCP paths,
+changed-value sanitization rejection, and sanitized probe/execute input binding
+with one governance reservation. A fresh-install fixture ordering bug was fixed.
+Core checksums and the Adapter asset digest matched. The plugin's minimum stays
+7.1 because its governance hook is unchanged; the test baseline advances to 7.2.
+This is not STDIO, prompt, OAuth, native-browser, or production-site acceptance.
 
 ## Proven by tests
 

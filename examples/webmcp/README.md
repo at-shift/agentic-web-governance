@@ -1,7 +1,7 @@
 # WebMCP Reference Adapter
 
 **Status:** Experimental, read-only reference implementation  
-**Upstream:** WebMCP Draft Community Group Report, 4 December 2026  
+**Upstream:** WebMCP Draft Community Group Report, 10 December 2026  
 **API:** Imperative `document.modelContext.registerTool()`
 
 This directory demonstrates a narrow WebMCP protocol adapter around the AWG
@@ -68,6 +68,13 @@ The adapter deliberately:
   governance kernel records the authoritative result; and
 - uses a registration `AbortSignal` to remove the tool without claiming that an
   in-flight execution was cancelled.
+
+The December 13 review records adopted PR 410's caller-side rejection when
+schema/input JSON serialization yields a primitive. The helper already clones
+schema declarations and propagates host errors; it implements no executeTool
+consumer or result decoder. Serialization, Tool.source lifetime and BFCache WPT
+revisions are native validation candidates, not executed passes. Open Skills,
+result-null and API-renaming proposals do not change this registration example.
 
 ## Integration
 

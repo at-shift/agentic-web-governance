@@ -63,6 +63,11 @@ function awg_e2e_record_input( string $stage, $input ): void {
 add_action(
 	'plugins_loaded',
 	static function (): void {
+		// Fresh setup loads this MU fixture before activating the reference
+		// plugin. Its gate becomes available on the next normal request.
+		if ( ! class_exists( \AtShift\AgenticWebGovernance\WordPressReference\AbilityGovernanceGate::class ) ) {
+			return;
+		}
 		$gate = new \AtShift\AgenticWebGovernance\WordPressReference\AbilityGovernanceGate(
 			array( 'agentic-web-governance/e2e-input' ),
 			static function ( string $ability, $input, array $context ): array {
@@ -109,10 +114,16 @@ add_action(
 				'category'            => 'agentic-web-governance',
 				'input_schema'        => array(
 					'type'                 => 'object',
-					'properties'           => array( 'count' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 5 ) ),
+					'properties'           => array(
+						'count' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 5 ),
+						'label' => array( 'type' => 'string', 'format' => 'text-field', 'minLength' => 1 ),
+					),
 					'required'             => array( 'count' ),
 					'additionalProperties' => false,
 				),
+				// Exercise native 7.2 capabilities before the callback. The gate
+				// must still preserve that denial even though fixture policy allows.
+				'required_capabilities' => array( 'read' ),
 				'permission_callback' => static function ( $input ): bool {
 					awg_e2e_record_input( 'permission', $input );
 					return current_user_can( 'read' );
@@ -121,9 +132,29 @@ add_action(
 					awg_e2e_record_input( 'execution', $input );
 					return $input;
 				},
-				'meta'                => array( 'mcp' => array( 'public' => true, 'type' => 'tool' ) ),
+				'meta'                => array(
+					'public' => true,
+					'show_in_rest' => true,
+					'mcp' => array( 'public' => true, 'type' => 'tool' ),
+				),
 			)
 		);
 	},
 	20
 );
+
+// Record native results before governance narrows them, without changing them.
+add_filter( 'wp_ability_permission_result', static function ( $permission, string $name ) {
+	if ( 'agentic-web-governance/e2e-input' === $name ) {
+		awg_e2e_record_input( 'native_permission', $permission );
+	}
+	return $permission;
+}, 10, 2 );
+
+add_filter( 'wp_ability_validate_input', static function ( $validity, $input, string $name ) {
+	if ( 'agentic-web-governance/e2e-input' === $name && is_array( $input ) && array_key_exists( 'label', $input ) ) {
+		// See the actual values on both validation passes, not just a final error.
+		awg_e2e_record_input( 'validation', $input );
+	}
+	return $validity;
+}, 10, 3 );

@@ -2,7 +2,7 @@
 
 **Profile ID:** `AGW-JP-0.1`  
 **Status:** Experimental  
-**Last reviewed:** 2026-08-25
+**Last reviewed:** 2026-12-13
 
 ## 1. Purpose and limits
 
@@ -42,6 +42,15 @@ The profile currently tracks:
 Exact links and review dates are maintained in
 [../REFERENCES.md](../REFERENCES.md). Source guidance evolves; implementations
 must record the source version used by a policy.
+
+The December 9 publication of the October 20 guideline meeting summary discusses
+agent/tool/permission roles and a possible March 2027 revision. It is a record
+of deliberation, not a replacement for published version 1.2 or an additional
+profile requirement. The December 11 IPA security bulletin is an incident-source
+index; relevant claims were followed to NCSC guidance and vendor research.
+Those observations add deployment-review context without creating an AWG
+incident, verified control or official certification. See the dated review and
+retrieval limits in REFERENCES.md; direct METI page verification remains partial.
 
 ## 3. Profile controls
 

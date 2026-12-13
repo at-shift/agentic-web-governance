@@ -1,8 +1,8 @@
 # WebMCP Mapping
 
 **Mapping version:** Draft 0.1  
-**Upstream snapshot:** 2026-12-04 Draft Community Group Report, repository reviewed 2026-12-06  
-**Last reviewed:** 2026-12-06
+**Upstream snapshot:** 2026-12-10 Draft Community Group Report, repository reviewed 2026-12-13  
+**Last reviewed:** 2026-12-13
 
 ## 1. Purpose
 
@@ -136,6 +136,23 @@ remain open. Review host API availability, document ownership, exposure,
 lifecycle and data-transfer semantics before any actual migration. Retain the
 current helper contract; do not add speculative dual APIs or copy proposed
 Permissions Policy removal into the existing authority boundary.
+
+Adopted December 8 PR 410 serializes schemas and `executeTool()` input to JSON
+and verifies the parsed value has ECMAScript Object type. Arrays meet that
+platform type; primitives returned by `toJSON()` do not and cause a caller-side
+TypeError. The removed target-side DataError row is not a refusal/effect result.
+This serialization check is separate from JSON Schema and AWG's stricter
+application-input validation. No result decoder or executeTool consumer exists
+in this helper; existing cloning/host-error propagation needs no migration.
+
+Native validation candidates now include WPT `d5471d40cbd0` schema/input
+serialization, `2c99c617f175` Tool.source null after navigation/removal, and
+`bf8f48515db4` inactive/BFCache discovery. An already captured WindowProxy does
+not itself become null or prove provider identity after navigation. Record
+browser build/flags and suite revision before claiming any of those results;
+these are source reviews only. PR 409 result-null semantics, PR 413 Skills,
+and agent-reported navigator discovery issue 415 do not change the adopted
+registration API.
 
 ## 3. Actors and authority
 

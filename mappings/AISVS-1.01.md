@@ -1,9 +1,9 @@
 # OWASP AISVS 1.01 Test Evidence Map
 
 **Status:** Review aid; no AISVS conformance claim  
-**Last reviewed:** 2026-12-06  
+**Last reviewed:** 2026-12-13  
 **Initial AWG code/test snapshot:** `494f2edc841ed920299c1bb5694f3c14e9a51e49`  
-**Additive review:** 2026-11-24, patch-baseline/input E2E changes based on `177fcbc`  
+**Additive review:** 2026-12-13, native 7.2 E2E changes based on `ba3cdba`  
 **AISVS source:** tag `v1.01`, commit `3ae3af45c363467b8ad823ef79219236e67ca22f`
 
 ## 1. Scope and interpretation
@@ -45,8 +45,9 @@ written AWG requirement is not executable proof for the complete deployment.
 No row is a full AISVS pass. These states are not a percentage score. In
 particular, missing evidence is not presumed success and an expected-failure
 CI baseline does not establish a control. Existing local E2E `ACCEPTED` results
-retain their exact historical stack and scenario scope; this review neither
-upgrades them nor makes AISVS a new condition for removing AWG's draft status.
+retain their exact historical stack and scenario scope. The dated December 13
+rerun updates only its scoped local stack, without making AISVS a new condition
+for removing AWG's draft status.
 
 ## 2. Evidence catalogue
 
@@ -74,8 +75,8 @@ snapshot. All unit/fixture assertions must be rerun when their code changes.
 | B-OUTCOMES | [WebMCP tests](../tests/webmcp-adapter-javascript.mjs): the `proposalStatus` / `executionStatus` loop, `outputSchema`, and `new Ajv2020` | Four AWG envelopes are checked by Ajv in the test, and the host schema is copied. The helper does not install a runtime output validator. |
 | B-GATES | Same file: blocks using `POLICY_DENIED`, `WRITE_REQUIRES_REVIEW`, and `INPUT_REJECTED_BY_APPLICATION` | Denied/pending policy and rejected input do not dispatch the fake kernel. Not a real browser security evaluation. |
 | B-CANCEL | Same file: `Cancelled during policy evaluation`, `proposal-dispatched`, and pre-aborted-signal blocks | Cancellation before dispatch stops it; a completed result after dispatch is not falsely converted to rollback. No inference/process kill is implemented. |
-| H-WP | [Local E2E verifier](../examples/wordpress/e2e/verify.php) and [acceptance boundary](../examples/wordpress/e2e/README.md) | Harness covers authenticated/anonymous discovery, hidden/missing Ability refusal, native permission denial, ten calls then rate denial, bounded evidence, and oversized initialization. It uses loopback HTTP and Application Passwords, not OAuth. Rerun November 24 on WP 7.1.5 / Adapter 0.7.2: synthetic invalid input stops before callbacks; Core/MCP normalized input agrees with one policy reservation; headerless current revision is refused. No prompt/OAuth or native-browser coverage. |
-| H-SUPPLY | [E2E setup](../examples/wordpress/e2e/setup.sh) | Inspected archive-digest and exact-version checks. November 24 installation and official Core checksum verification passed. Not a malicious-archive or signer-verification test. |
+| H-WP | [Local E2E verifier](../examples/wordpress/e2e/verify.php) and [acceptance boundary](../examples/wordpress/e2e/README.md) | Harness covers authenticated/anonymous discovery, hidden/missing Ability refusal, native permission denial, ten calls then rate denial, bounded evidence, and oversized initialization. It uses loopback HTTP and Application Passwords, not OAuth. Rerun November 24 on WP 7.1.5 / Adapter 0.7.2: synthetic invalid input stops before callbacks; Core/MCP normalized input agrees with one policy reservation; headerless current revision is refused. December 13 rerun on WP 7.2 / Adapter 0.7.3 adds direct/REST/MCP combined-capability refusal, direct/MCP changed-value sanitization rejection and one sanitized-input policy reservation. No prompt/STDIO/OAuth or native-browser coverage. |
+| H-SUPPLY | [E2E setup](../examples/wordpress/e2e/setup.sh) | Inspected archive-digest and exact-version checks. December 13 installation, 4,127 official Core checksums and Adapter asset digest passed; cached-old-Core refusal checked. Not a malicious-archive or signer-verification test. |
 
 ## 3. C9 mapping
 
@@ -216,7 +217,7 @@ credential issuer, independent reviewer, or durable store.
 |---|---|---|---|
 | N1: mutable-gate failure matrix | C9.1.2, C9.5.1, C9.5.3, C9.5.6 | Isolate permission, delegation, budget, precondition, and policy failures at each applicable phase; include exceptions/malformed results and revocation after proposal. Assert no executor call and the correct minimized denial evidence. | Extend the kernel tests without treating mocked checks as real grant/budget services. |
 | N2: effect-then-failure recovery | C9.2.8, C12.4.2 | Make an executor record its effect before throwing; prove retry cannot create a second effect, and the caller retains uncertainty. Test original-result lookup separately when a real result store exists. | K-REPLAY currently throws before an effect; in-process concurrency does not prove crash/restart or distributed safety. |
-| N3: context and probe accounting | C9.3.9, C9.5.1, C9.5.6 | Vary principal, capability, input, and context independently; no cached allow crosses the boundary and one external invocation spends one budget. November 24 H-WP verifies native Core/MCP normalized-input parity on 7.1.5 / 0.7.2. Changed-value sanitization/revalidation still needs actual 7.2 tests. | W-CONTEXT changes only client identity; storage-tenant isolation remains a separate integration task. |
+| N3: context and probe accounting | C9.3.9, C9.5.1, C9.5.6 | Vary principal, capability, input, and context independently; no cached allow crosses the boundary and one external invocation spends one budget. November 24 H-WP verifies native Core/MCP normalized-input parity on 7.1.5 / 0.7.2. December 13 H-WP adds actual 7.2 changed-value sanitization/revalidation and sanitized MCP binding with one reservation. | W-CONTEXT changes only client identity; storage-tenant isolation remains a separate integration task. |
 | N4: native schema/transport negatives | C9.3.2, C10.3.3, C10.4.3-C10.4.5, C10.4.12-C10.4.15 | Against test-only fixtures, exercise wrong/oversized arguments and results, hostile Origin/Host separately, mismatched encoded headers, bounded validation, and rejected external/unresolved schema references. Invalid input must stop before callback; invalid output after dispatch must preserve effect uncertainty. Reject unsafe schema fetches and prevent credential/data leaks. | Inspect the installed Adapter's mechanism and prerequisites first; use the pinned official suite where applicable. App Password tests do not establish OAuth conformance. |
 | N5: evidence failure boundaries | C12.1.1, C12.1.2, C12.4.2 | Exercise corrupt/unavailable stores and denied/failed executions; verify correct event meaning, stable correlation, field limits, and absence of proof/secrets across success and failure paths. | W-EVIDENCE tests decision-store failure and projection, not independent durable audit integrity or complete inference telemetry. |
 | N6: native WebMCP behavior | C9.3.2; application boundary review | Record a browser build, flags, and WPT revision; verify schema/result behavior, lifecycle, cancellation, and document scope on the existing helper. | Include opaque Tool identity, stale-handle refusal, nullable fields, and source/clone behavior after PR 348. WPT e572c0e06ac3 is reviewed, not run. This is WebMCP compatibility evidence, not a C10 pass or continuation adapter. |
@@ -252,6 +253,28 @@ integration candidates. ACS comparison now pins 0.1.6 at
 and actual withholding. Neither upstream controls nor signed exchanges close
 AWG's independent-human or durable-effect proof gaps. No row ID, level, state,
 assertion or acceptance result changes in this documentation review.
+
+December 13 evidence review: H-WP now records the actual 7.2 / Adapter 0.7.3
+rerun and named native assertions, reducing part of N3/N4's backlog. This does
+not test all schema/transport negatives, post-effect errors, durable stores or
+independent approval. The 98 v1.01 IDs, levels and row states are unchanged.
+STDIO PR 413 is now released in 0.7.3 but remains untested by AWG. N6 adds
+adopted PR 410 serialization and WPT document-lifetime/BFCache cases; the suite
+and a native browser were not run.
+
+Merged 1.02 development changes (main `bd5a893951c25647d1751d9c4cc74e05f6c9671f`)
+are separate tracking inputs: C9.1.4 aggregates budgets across a principal's
+agents; C9.5.9 bounds delegation depth; C9.2.12 exposes earlier same-user/tool/
+target attempts with uncertain outcomes; C12.4.4 separates independent outcome
+records from policy decisions; C9.6.4 places independent shutdown-path monitoring
+at L3. Revisit N2/N3/N5 and future deployment prerequisites accordingly. Do not
+add these 1.02 IDs/levels to v1.01 rows or claim an independent outcome observer,
+shutdown monitor or aggregate-budget service exists in this reference.
+
+Agents API 0.22-0.25 transcript, A2A and credential changes are conditional
+integration/privacy candidates [listed separately](WORDPRESS.md#23-agents-api-022-025-validation-candidates).
+Neither upstream message-append deduplication nor ordinary App Password E2E
+establishes tool-effect replay safety or agent-scoped password coverage.
 
 ### 6.2 Integration prerequisites before widening capability
 

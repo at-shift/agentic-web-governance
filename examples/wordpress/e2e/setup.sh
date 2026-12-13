@@ -5,15 +5,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORDPRESS_DIR="${SCRIPT_DIR}/runtime/wordpress"
 DOWNLOAD_DIR="${SCRIPT_DIR}/runtime/downloads"
-WORDPRESS_VERSION="7.1.5"
+WORDPRESS_VERSION="7.2"
 WORDPRESS_ARCHIVE="${DOWNLOAD_DIR}/wordpress-${WORDPRESS_VERSION}.tar.gz"
-MCP_VERSION="0.7.2"
+MCP_VERSION="0.7.3"
 MCP_ARCHIVE="${DOWNLOAD_DIR}/mcp-adapter-${MCP_VERSION}.zip"
 
 WORDPRESS_URL="https://wordpress.org/wordpress-${WORDPRESS_VERSION}.tar.gz"
-WORDPRESS_SHA256="053857d980eaee8702c617c685948becb9be2523ba0dcbc98e4dbb2300367c79"
+WORDPRESS_SHA256="acacf7a3a824549863e0815ad0f6b2733af8e57483957d44144bf1ba0fa8fc40"
 MCP_URL="https://github.com/WordPress/mcp-adapter/releases/download/v${MCP_VERSION}/mcp-adapter.zip"
-MCP_SHA256="baab734f26bd347a87947d141bb0728a8594ab7f17af03d2ae2e95e31d828b5b"
+MCP_SHA256="425fe58a58a4ab938d8135556c8baf272f11cd2622b49b3ddfed43cdebff942d"
 PHP_BIN="${AWG_E2E_PHP:-php}"
 
 if ! PHP_BIN="$(command -v "${PHP_BIN}")"; then

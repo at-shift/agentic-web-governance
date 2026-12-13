@@ -28,14 +28,14 @@ require $wordpress_dir . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
 global $wp_version;
-assert_same( '7.1.5', $wp_version, 'WordPress version' );
+assert_same( '7.2', $wp_version, 'WordPress version' );
 assert_true( is_plugin_active( 'mcp-adapter/mcp-adapter.php' ), 'MCP Adapter is inactive.' );
 assert_true(
 	is_plugin_active( 'agentic-web-governance-reference/agentic-web-governance-reference.php' ),
 	'Reference plugin is inactive.'
 );
 $mcp_data = get_plugin_data( WP_PLUGIN_DIR . '/mcp-adapter/mcp-adapter.php', false, false );
-assert_same( '0.7.2', $mcp_data['Version'] ?? null, 'MCP Adapter version' );
+assert_same( '0.7.3', $mcp_data['Version'] ?? null, 'MCP Adapter version' );
 pass( 'Pinned WordPress and MCP Adapter versions are active' );
 
 $debug_log = WP_CONTENT_DIR . '/debug.log';
@@ -271,12 +271,82 @@ $prepared_denied = call_tool( $blocked_auth, 211, 'mcp-adapter-execute-ability',
 assert_true( true === ( $prepared_denied['result']['isError'] ?? false ), 'Normalized input bypassed application permission.' );
 wp_cache_delete( 'awg_e2e_input_observations', 'options' );
 $denied_state = get_option( 'awg_e2e_input_observations', array() );
-assert_true( count( $denied_state['permission'] ?? array() ) > count( $prepared_state['permission'] ), 'Blocked principal did not reach native permission.' );
+assert_same( $prepared_state['permission'], $denied_state['permission'] ?? null, 'Missing required capability reached the permission callback' );
+assert_same( false, end( $denied_state['native_permission'] ), 'Missing required capability was not denied before governance' );
 assert_same( $prepared_state['policy'], $denied_state['policy'] ?? null, 'Denied principal reserved policy' );
 assert_same( $prepared_state['execution'], $denied_state['execution'] ?? null, 'Denied principal executed' );
-pass( 'Prepared input cannot bypass the native permission denial' );
+pass( 'Required-capability denial survives governance without callback, reservation, or execution' );
 
-// 0.7.2 relaxes omitted version headers only for negotiated older revisions.
+// Sanitization can invalidate a value that passed the first validation. Exercise
+// the real 7.2 preparation path; never repair it in a late MCP filter.
+delete_option( 'awg_e2e_input_observations' );
+wp_set_current_user( $admin_user_id );
+$trimmed_invalid = wp_get_ability( $fixture_ability )->execute( array( 'count' => 2, 'label' => '   ' ) );
+assert_true( is_wp_error( $trimmed_invalid ), 'Direct sanitization accepted a now-empty required label.' );
+assert_same( 'ability_invalid_input', $trimmed_invalid->get_error_code(), 'Changed-value validation error' );
+wp_set_current_user( 0 );
+$trimmed_invalid = call_tool( $admin_auth, 212, 'mcp-adapter-execute-ability', array(
+	'ability_name' => $fixture_ability,
+	'parameters' => array( 'count' => 2, 'label' => '   ' ),
+) );
+assert_true( true === ( $trimmed_invalid['result']['isError'] ?? false ), 'MCP sanitization accepted an empty label.' );
+wp_cache_delete( 'awg_e2e_input_observations', 'options' );
+wp_cache_delete( 'notoptions', 'options' );
+$trimmed_state = get_option( 'awg_e2e_input_observations', array() );
+assert_same( array( '   ', '', '   ', '' ), array_column( $trimmed_state['validation'] ?? array(), 'label' ), 'Direct/MCP validation before and after sanitization' );
+foreach ( array( 'permission', 'native_permission', 'policy', 'execution' ) as $stage ) {
+	assert_false( isset( $trimmed_state[ $stage ] ), 'Invalid sanitized input reached ' . $stage );
+}
+pass( 'Direct and MCP input changed by sanitization is revalidated before every permission and effect' );
+
+delete_option( 'awg_e2e_input_observations' );
+$sanitized = call_tool( $admin_auth, 213, 'mcp-adapter-execute-ability', array(
+	'ability_name' => $fixture_ability,
+	'parameters' => array( 'count' => '2', 'label' => '  safe  ' ),
+) );
+assert_same( array( 'count' => 2, 'label' => 'safe' ), $sanitized['result']['structuredContent']['data'] ?? null, 'Sanitized MCP output' );
+wp_cache_delete( 'awg_e2e_input_observations', 'options' );
+// This CLI process cached the deletion; HTTP recreated the option elsewhere.
+wp_cache_delete( 'notoptions', 'options' );
+$sanitized_state = get_option( 'awg_e2e_input_observations', array() );
+assert_same( array( array( 'count' => 2, 'label' => 'safe' ) ), $sanitized_state['policy'] ?? null, 'Sanitized MCP invocation reserves policy once' );
+assert_same( $sanitized_state['policy'], $sanitized_state['execution'] ?? null, 'Permission/effect binds sanitized input' );
+assert_true( count( $sanitized_state['permission'] ?? array() ) >= 2, 'Sanitized MCP probe and execute were not both observed.' );
+foreach ( $sanitized_state['permission'] ?? array() as $input ) {
+	assert_same( $sanitized_state['policy'][0], $input, 'Permission callback received different sanitized input' );
+}
+pass( 'MCP permission and execution bind sanitized input with one reservation' );
+
+// Exercise the native REST handler as a separate path, using authenticated HTTP.
+// Ordinary application passwords here do not establish agent-scoped/OAuth proof.
+foreach ( array( $admin_auth, $blocked_auth ) as $index => $auth ) {
+	$rest = wp_remote_post( 'http://127.0.0.1:8081/wp-json/wp-abilities/v1/abilities/' . $fixture_ability . '/run', array(
+		'headers' => array( 'Content-Type' => 'application/json', 'Authorization' => 'Basic ' . base64_encode( $auth[0] . ':' . $auth[1] ) ),
+		'body' => wp_json_encode( array( 'input' => array( 'count' => '2', 'label' => '  safe  ' ) ) ),
+	) );
+	assert_false( is_wp_error( $rest ), 'Native REST request failed.' );
+	assert_same( 0 === $index ? 200 : 403, wp_remote_retrieve_response_code( $rest ), 'Native REST capability status' );
+	wp_cache_delete( 'awg_e2e_input_observations', 'options' );
+	wp_cache_delete( 'notoptions', 'options' );
+	$rest_state = get_option( 'awg_e2e_input_observations', array() );
+	if ( 0 === $index ) {
+		assert_same( array( 'count' => 2, 'label' => 'safe' ), json_decode( wp_remote_retrieve_body( $rest ), true ), 'Native REST prepared result' );
+		$rest_allowed_state = $rest_state;
+	} else {
+		foreach ( array( 'permission', 'policy', 'execution' ) as $stage ) {
+			assert_same( $rest_allowed_state[ $stage ], $rest_state[ $stage ] ?? null, 'Denied REST call reached ' . $stage );
+		}
+		assert_same( false, end( $rest_state['native_permission'] ), 'REST did not preserve native capability denial' );
+	}
+}
+wp_set_current_user( (int) $credentials['blocked_user_id'] );
+$direct_denied = wp_get_ability( $fixture_ability )->execute( array( 'count' => 2 ) );
+assert_true( is_wp_error( $direct_denied ), 'Direct call bypassed required capabilities.' );
+assert_same( 'ability_invalid_permissions', $direct_denied->get_error_code(), 'Direct required-capability denial code' );
+wp_set_current_user( 0 );
+pass( 'Direct, native REST, and MCP paths preserve required-capability denial' );
+
+// The Adapter retains 0.7.2's relaxed headers only for negotiated older revisions.
 // The current sessionless contract must still reject a headerless request.
 $headerless = request( $admin_auth, array( 'jsonrpc' => '2.0', 'id' => 220, 'method' => 'tools/list' ), AWG_E2E_PROTOCOL, false );
 assert_same( 400, $headerless['status'], 'Current revision without version header' );

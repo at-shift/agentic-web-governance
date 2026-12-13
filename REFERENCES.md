@@ -1,6 +1,6 @@
 # References and Evidence Map
 
-**Last reviewed:** 2026-12-06
+**Last reviewed:** 2026-12-13
 
 ## 1. Evidence levels
 
@@ -20,6 +20,7 @@ An evidence level is not a security rating or endorsement.
 ### WordPress Abilities API [A]
 
 - [Abilities API handbook](https://developer.wordpress.org/apis/abilities-api/)
+- [WordPress 7.2 stable release](https://wordpress.org/download/releases/7-2/), published 2026-12-08
 - [WordPress 7.1.5 security release](https://wordpress.org/news/2026/11/wordpress-7-1-5-release/)
 - [Abilities API hooks](https://developer.wordpress.org/apis/abilities-api/hooks/)
 - [WordPress 7.1 execution lifecycle filters](https://make.wordpress.org/core/2026/07/29/new-execution-lifecycle-filters-for-the-abilities-api-in-wordpress-7-1/)
@@ -48,7 +49,8 @@ the canonical WordPress application-capability layer.
 
 October development-branch commits add `core/content-query`, `core/users-query`,
 and `core/settings-get` for WordPress 7.2. They are implemented upstream
-development work, not proof of availability in the pinned WordPress 7.1 stack.
+development work at that review, not proof of availability in the then-pinned
+WordPress 7.1 stack.
 Newly registered or public Abilities do not automatically enter AWG's governed
 allowlist; application permission and explicit MCP exposure remain necessary.
 
@@ -58,11 +60,11 @@ does not run permission callbacks or grant execution. The final permission
 filter still receives a missing-capability denial. Other changes replace the
 content-query author-slug filter with an author object and restrict author
 metadata visibility. These are implementation and compatibility review
-candidates for a future 7.2 baseline, not tested features of the pinned 7.1
-reference stack. See the [WordPress validation checklist](mappings/WORDPRESS.md#42-wordpress-72-validation-candidate).
+candidates at the October review, not tested features of its pinned 7.1
+reference stack. Selected native 7.2 assertions are now recorded below. See the [WordPress validation checklist](mappings/WORDPRESS.md#42-wordpress-72-validation-candidate).
 
-WordPress 7.1.4 is a published security release from October 28. The isolated
-E2E now pins that patched 7.1 release rather than the original 7.1 archive.
+WordPress 7.1.4 is a published security release from October 28. The November 1 isolated
+E2E pinned that patched 7.1 release rather than the original 7.1 archive.
 On November 1 it completed with `ACCEPTED` against MCP Adapter 0.7.1; official
 core checksums matched 3,782 files, and setup refused the old cached core.
 Historical acceptance and deployed-site state remain distinct. Separately,
@@ -96,8 +98,23 @@ December 3 Core main commit
 marks output-error changes as 7.3 development, not WordPress 7.2 RC behavior.
 Schema mismatch and filter rejection get distinct codes after execution;
 effects may already exist. Preserve outcome reconciliation before retrying.
-WordPress 7.2 RC 4 is published prerelease software; the accepted local stack
-remains 7.1.5 / Adapter 0.7.2.
+At the December 6 review, WordPress 7.2 RC 4 was prerelease software and the
+accepted local stack was 7.1.5 / Adapter 0.7.2.
+
+On December 13, the isolated E2E accepted published WordPress 7.2 (December 8)
+with MCP Adapter 0.7.3. The synthetic fixture adds native combined-capability
+refusal on direct/REST/MCP paths and changed-value sanitization/revalidation,
+including one reservation for the sanitized MCP input. All 4,127 Core manifest
+checksums and the Adapter asset digest matched. A fresh-install fixture ordering
+bug was fixed. This advances the local baseline, not public-site deployment,
+full 7.2 feature coverage or AISVS conformance. See the [acceptance scope](examples/wordpress/e2e/README.md).
+
+December 9-11 Core main adds [content create/update/delete Abilities](https://github.com/WordPress/wordpress-develop/commit/05ffb49dc13b3c839affff4af4f91f3a7266cc90), destructive
+idempotent PUT routing, revised request-body handling, and `open_world`; the
+[annotation explicitly targets 7.3](https://github.com/WordPress/wordpress-develop/commit/756ccc8a7ad3f0de49dc04255c592a145e387057). These are development compatibility
+candidates, not features exercised by the released 7.2 E2E. New write Abilities
+remain outside AWG's allowlist; hints and HTTP verbs are not execution authority
+or proof that a failed response can be safely replayed.
 
 ### Official WordPress MCP Adapter [A]
 
@@ -105,6 +122,7 @@ remains 7.1.5 / Adapter 0.7.2.
 - [MCP Adapter 0.7.0 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.0)
 - [MCP Adapter 0.7.1 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.1)
 - [MCP Adapter 0.7.2 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.2)
+- [MCP Adapter 0.7.3 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.3), published 2026-12-10
 - [MCP Adapter input preparation fix](https://github.com/WordPress/mcp-adapter/pull/444)
 - [MCP Adapter input migration notes](https://github.com/WordPress/mcp-adapter/blob/v0.7.2/docs/migration/ability-input-preparation.md)
 - [MCP Adapter session-storage fix](https://github.com/WordPress/mcp-adapter/pull/386)
@@ -149,11 +167,17 @@ denial. Its older-client header fix does not relax `2026-07-28` requirements;
 a headerless current-revision request is still refused. These tests do not
 establish prompt-path coverage, OAuth conformance, or production deployment.
 
-MCP Adapter [PR 413](https://github.com/WordPress/mcp-adapter/pull/413) is merged but unreleased: STDIO flushes its runtime object
-cache before each message where supported. HTTP is unaffected. A future STDIO
-integration must test external state/permission changes in one long-lived
-process and unsupported flush backends. The current HTTP-only E2E does not
-prove this path; do not attribute the trunk fix to released 0.7.2.
+Released Adapter 0.7.3 includes [PR 413](https://github.com/WordPress/mcp-adapter/pull/413):
+STDIO flushes its runtime object cache before each message where supported.
+HTTP is unaffected. A future STDIO integration must test external state and
+permission changes in a long-lived process and unsupported flush backends.
+December 13 HTTP acceptance does not establish that path.
+
+The same release adds `open_world` annotation mapping (Core spelling takes
+precedence; null falls back to `openWorldHint`) and `resources/read` content-list
+reindexing to preserve JSON array shape. These are published Adapter contracts;
+Core's built-in annotation remains 7.3 development. The current reference has
+no resource consumer or new annotation to migrate; no untested path is claimed.
 
 ### Automattic Agents API [B]
 
@@ -221,6 +245,19 @@ Version 0.20.0 adds interval `first_run` anchors; 0.21.0 adds required backend
 [implementation/compatibility candidates](mappings/WORDPRESS.md#22-agents-api-019021-validation-candidates),
 not installed features or an AWG approval assurance result. No missing Agents
 API consumer is created to exercise the announcements.
+
+Published Agents API 0.22.0-0.25.0 (December 9-13) change transcript opt-in,
+store contracts, A2A chat transport and credential scope. Version 0.22 requires
+named `'posts'` / `'table'` opt-in rather than boolean true. Version 0.23 uses
+A2A 0.3 Task/SSE envelopes and `message.contextId`; this is not A2A 1.0
+conformance. Version 0.24 adds bounded message reads/appends, summary-only lists,
+message-row migration and agent-route-only Application Passwords. Its credentials
+do not grant the AWG MCP endpoint. Version 0.24.2 deduplicates message appends
+by supplied ID; version 0.25 adds optional owner/workspace-scoped search. None
+proves tool-effect idempotency, independent approval or transcript privacy for
+an untested consumer. See [the migration candidates](mappings/WORDPRESS.md#23-agents-api-022-025-validation-candidates)
+and [the published changelog](https://github.com/Automattic/agents-api/blob/v0.25.0/CHANGELOG.md).
+AWG has no such consumer, so no new runtime is installed.
 
 ### WordPress Agent User proposal [B]
 
@@ -374,6 +411,7 @@ examples. No schema-shape or authentication implementation migration is claimed.
 - [Pull request 373: adopted tool-readiness signalling](https://github.com/webmachinelearning/webmcp/pull/373)
 - [Pull request 400: per-call readiness tracking](https://github.com/webmachinelearning/webmcp/pull/400)
 - [Pull request 404: empty default exposure list](https://github.com/webmachinelearning/webmcp/pull/404)
+- [Pull request 410: object-valued JSON serialization](https://github.com/webmachinelearning/webmcp/pull/410)
 - [Generic tool-calling explainer](https://github.com/webmachinelearning/webmcp/blob/main/generalized-tool-calling.md), merged separately by PR 375
 - [Pull request 393: proposed whitespace-description rejection](https://github.com/webmachinelearning/webmcp/pull/393)
 - [Issue 389: proposed iframe opt-in to user-agent tool exposure](https://github.com/webmachinelearning/webmcp/issues/389)
@@ -571,6 +609,26 @@ migrating registration, cloning or discovery. PRs 407/408's annotation defaults
 and `window.getTools()` remain open; the current helper retains
 `document.modelContext.registerTool()` with no speculative fallback.
 
+December 10 Draft Report includes merged [PR 410](https://github.com/webmachinelearning/webmcp/pull/410)
+(December 8, `818b5c0492a8a23a4ee8bc3d988416684a380f3f`): schema values and
+`executeTool()` arguments must serialize back to an ECMAScript Object, including
+arrays; an object whose `toJSON()` yields a primitive fails with TypeError at
+the caller. The former target-side invalid-input DataError row is removed.
+This is serialization shape, not schema validity or application authorization.
+The registration-only helper clones schemas and propagates host failures; it
+has no executeTool caller or result decoder to migrate.
+
+WPT [`d5471d40cbd0`](https://github.com/web-platform-tests/wpt/commit/d5471d40cbd056185091e4bb751090e25cce196e)
+adds these serialization cases. Commits
+[`2c99c617f175`](https://github.com/web-platform-tests/wpt/commit/2c99c617f175065b2e5111c56684f60078621a3b)
+and [`bf8f48515db4`](https://github.com/web-platform-tests/wpt/commit/bf8f48515db42e97f656183ab7c57b32a6b3aa4f)
+cover Tool.source lifetime and inactive/BFCache discovery. These sources were
+reviewed, not executed; record the selected revision and browser/flags for a
+native test. PR 409's undefined-result handling and PR 413's Skills explainer
+remain open, alongside 393/407/408. Issue 415 is an agent-side discovery report,
+not a normative move to navigator. PR 412's Opera status entry is an upstream
+implementation listing, not AWG interoperability evidence.
+
 ### A2A Protocol [B]
 
 - [A2A 1.0 specification](https://a2a-protocol.org/latest/specification/)
@@ -580,6 +638,12 @@ Verified project use: A2A defines Agent Cards, skills, messages, artifacts, task
 lifecycle, security declarations, and discovery including
 `/.well-known/agent-card.json`. This supports a future adapter, not a Draft 0.1
 dependency or a claim of universal adoption.
+
+December 9's [A2A Extensions List](https://a2a-protocol.org/latest/topics/extensions-list/)
+separates Official, Experimental, Example and Independent entries, with separate
+target-version/readiness fields (listed snapshot: December 4). Listing does not
+make every extension official or endorsed. No new core wire revision or AWG A2A
+adapter follows; Agents API's 0.3 implementation is separately scoped above.
 
 ## 4. Data representation and cryptography
 
@@ -633,10 +697,15 @@ Project use: track governance concerns and source versions. A detailed control
 mapping requires subject-matter review before being presented as authoritative.
 
 The [IPA expert-group page](https://www.ipa.go.jp/digital/ai/expert-group-on-aigfb.html),
-updated November 18, records deliberations on future guideline updates. It is
+updated December 9, adds the October 20 eleventh-meeting summary. It records
+deliberations on future guideline updates. It is
 an additional monitoring source, not a replacement edition or a new binding
 control. The selected published business-guidance reference remains 1.2;
 closed meeting materials and reader commentary are not adopted requirements.
+The newly published [meeting summary](https://www.ipa.go.jp/digital/ai/expert-group-on-aigfb/rqr7mi000000ntnf-att/expert-group-on-aigfb-20261020-summary.pdf)
+discusses finer agent/tool/permission roles within the three actor categories
+and aims at a March 2027 revision. This is deliberation, not a published new
+edition or a new Japan-profile control.
 
 ### Personal information
 
@@ -656,13 +725,23 @@ replace contract review.
 
 ### Incident monitoring
 
-- [IPA: AI Security Bulletin](https://www.ipa.go.jp/digital/ai/security/ai-security-bulletin.html), latest listed issue: 2026-11-13; index reviewed: 2026-12-06
+- [IPA: AI Security Bulletin](https://www.ipa.go.jp/digital/ai/security/ai-security-bulletin.html), latest listed issue: 2026-12-11; index reviewed: 2026-12-13
 
 Project use: discover incident and threat reports relevant to the Japan profile
 and deployment review. This is an official digest of other reports, not an
 independent reproduction of each incident. Follow its links to original
 disclosures and preserve vendor-observed and unverified limits before changing
 a threat claim, control mapping, or tested baseline.
+
+The [December bulletin](https://www.ipa.go.jp/digital/ai/security/rcu1hd0000007gji-att/2026-6_1211.pdf)
+covers November 1-29. Relevant source follow-up includes the NCSC's
+[agentic-attack defense guidance](https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks)
+and Apiiro's [coding-agent settings leakage report](https://apiiro.com/blog/coding-agents-leaking-secrets-github-dont-ask-again).
+The first supports patching/exposure/credential controls; the second is a
+vendor research observation of secrets retained in approval settings and
+transcripts, not an AWG incident or independent reproduction. Keep runtime
+credentials out of settings, logs and distributed archives; secret scanning
+alone is not proof of absence. Neither source creates a new tested control.
 
 ## 6. Security guidance, verification, and research
 
@@ -679,6 +758,19 @@ is recorded in the [scoped test evidence map](mappings/AISVS-1.01.md), covering
 C9, C10, and C12 with explicit remaining gaps. The map is not a claim of AISVS
 conformance or a replacement for AWG's acceptance procedure and underlying
 application-security checks.
+
+December 12 merged AISVS changes target `1.02-dev`, not locked v1.01:
+[PR 1246](https://github.com/OWASP/AISVS/pull/1246) adds principal-wide aggregate
+budget, delegation depth and independently recorded execution-outcome checks;
+[PR 1250](https://github.com/OWASP/AISVS/pull/1250) adds earlier-attempt visibility
+with unconfirmed outcomes shown as unknown;
+[PR 1259](https://github.com/OWASP/AISVS/pull/1259) sets independent shutdown-path
+monitoring C9.6.4 to L3. Main snapshot:
+`bd5a893951c25647d1751d9c4cc74e05f6c9671f`.
+These inform N2/N3/N5 follow-up; do not insert 1.02 IDs/levels into the selected
+1.01 matrix or credit a policy decision as an independently observed outcome.
+[PR 1258](https://github.com/OWASP/AISVS/pull/1258) clarifies contributor technical
+review criteria, not a new published edition or conformance result.
 
 ### OWASP Agent Control Standard [B]
 
@@ -1062,3 +1154,44 @@ release or contract; do not turn every upstream edit into an AWG requirement.
 - Scope: six documentation files only. Runtime, dependencies, test assertions,
   version pins and acceptance remain unchanged. Keep draft.8; no Release or
   public-site deployment is needed for this review.
+
+
+### Review window: 2026-12-06 to 2026-12-13
+
+- Published WordPress 7.2 (December 8) / official MCP Adapter 0.7.3
+  (December 10): isolated HTTP E2E `ACCEPTED` December 13. Exact versions,
+  archive pins and 4,127 official Core checksums verified. Fresh-install fixture
+  loading was fixed; selected required-capability and post-sanitization checks
+  now have executable native evidence. Original runtime/public site retained.
+- Adapter STDIO cache refresh is now released, no longer an unreleased PR;
+  resource array shape and annotation mapping are published. These remain
+  untested integration paths for AWG. Core main's write Abilities, routing and
+  open-world annotation are 7.3 development, not 7.2 acceptance.
+- Adopted WebMCP PR 410 rejects non-object serialized input/schema values at
+  the caller; the December 10 draft retains document.modelContext. Relevant
+  serialization/lifetime/BFCache WPT changes are reviewed source, not native
+  test passes. PRs 393/407/408/409/413 remain proposals. Chrome imperative
+  documentation is still dated November 26; an Opera listing adds no AWG proof.
+- Agents API 0.22-0.25 are published implementation/compatibility candidates:
+  named storage opt-in, transcript migration/paging, A2A 0.3 chat, route-scoped
+  passwords, replay-safe message append and scoped search. No corresponding
+  AWG consumer exists; do not inherit upstream test results as local acceptance.
+- AISVS 1.02 development adds aggregate-budget/delegation/outcome/prior-attempt
+  and shutdown-monitoring checks. Keep v1.01's 98 rows and evidence states;
+  update N2/N3/N5/N6 and H-WP only to reflect actual boundaries. ACS stays
+  v0.1.6 at its pinned commit/profile; site/lab publishing changes are not a
+  new artifact. OWASP's November 10 guide and NIST's October 27 tenets retain
+  their published/proposed status.
+- MCP main changes only client support listings, not the 2026-07-28 contract
+  or selected security guidance. Official conformance has no new main commits
+  and was not run. A2A's new extension index separates governance/readiness
+  categories; no adapter or core protocol migration is required.
+- Japan: IPA publishes its December 11 bulletin and December 9 meeting summary;
+  follow material threat claims to NCSC and vendor research, keeping observations
+  distinct. Future guideline roles/revision remain deliberation. AISI evaluation
+  guide 1.20, PPC and six cited research revision histories add no confirmed
+  control change. METI landing-page retrieval remains unavailable; indexed
+  official material still identifies guideline 1.2 and the 2025 checklist.
+- Scope: local E2E baseline/tests and bounded documentation updates. No native
+  WebMCP/WPT, STDIO/resource/prompt/OAuth conformance, production write approval,
+  AISVS compliance or public-site deployment follows from the acceptance.

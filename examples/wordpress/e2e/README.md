@@ -7,8 +7,8 @@ implementations rather than test doubles.
 
 ## Pinned stack
 
-- WordPress 7.1.5 (November 18 security release)
-- Official WordPress MCP Adapter 0.7.2
+- WordPress 7.2 (December 8 stable release)
+- Official WordPress MCP Adapter 0.7.3
 - MCP protocol `2026-07-28` sessionless HTTP requests
 - PHP 8.3+
 - MySQL 8.4+
@@ -27,7 +27,7 @@ installation. The web server listens on `127.0.0.1:8081`.
 
 `verify.php` passes only when all of these statements are true:
 
-1. The running application is exactly WordPress 7.1.5 with MCP Adapter 0.7.2.
+1. The running application is exactly WordPress 7.2 with MCP Adapter 0.7.3.
 2. An unauthenticated sessionless MCP discovery request is rejected.
 3. An authenticated client can list the default tools without creating a
    legacy MCP session.
@@ -57,10 +57,18 @@ installation. The web server listens on `127.0.0.1:8081`.
 15. Normalized input cannot bypass native permission denial, and a current
     `2026-07-28` request without its version header still receives HTTP 400.
 
+16. The combined `required_capabilities`/callback fixture preserves native
+    denial through direct Core, native REST HTTP, and MCP calls; missing `read`
+    skips the permission callback, policy reservation, and effect on MCP.
+17. Direct Core and MCP reject a label made empty by sanitization. Validation
+    observes both original and effective input; no permission or effect follows.
+18. MCP authorizes and executes the sanitized value with one policy reservation;
+    native REST returns the same prepared value for an authorized principal.
+
 The input fixture uses synthetic observations and a separate test gate, not the
-shipped allowlist or production audit store. It demonstrates the 0.7.2 tool
-path, not prompt coverage, 7.2 sanitization, hostile transport conformance,
-or general runtime schema bounds.
+shipped allowlist or production audit store. It demonstrates the 0.7.3 tool
+path and selected native 7.2 preparation/capability cases, not prompt coverage,
+hostile transport conformance, or general runtime schema bounds.
 
 The test-only must-use plugin lowers the MCP Adapter's transport and execute
 wrapper baselines from `read` to the `exist` pseudo-capability only after
@@ -105,7 +113,7 @@ move `runtime/wordpress` to a private backup, and rerun setup. Keep
 database. The installer and acceptance verifier both check the exact core
 version; a historical `ACCEPTED` run is not evidence for a newly pinned stack.
 
-## Latest local verification: 2026-11-24 (Asia/Tokyo)
+## Historical local verification: 2026-11-24 (Asia/Tokyo)
 
 WordPress 7.1.5 / MCP Adapter 0.7.2 returned `ACCEPTED` with PHP 8.3.36 and
 MySQL 8.4.9. All 3,783 official Core checksums matched; the downloaded Adapter
@@ -116,3 +124,24 @@ remain unchanged. No public WordPress installation was modified.
 
 The new input cases cover the default Adapter's tool/execute-Ability route;
 there is no prompt-path, OAuth, native WebMCP, or WordPress 7.2 acceptance claim.
+
+
+## Latest local verification: 2026-12-13 (Asia/Tokyo)
+
+WordPress 7.2 / MCP Adapter 0.7.3 returned `ACCEPTED` with PHP 8.3.36 and
+MySQL 8.4.9. All 4,127 files in the official Core checksum manifest matched;
+the Adapter ZIP matched its published GitHub asset SHA-256. Both archives are
+pinned in `setup.sh`; installation and verification assert the exact versions.
+The cached-older-Core refusal was checked before any installation changes.
+
+The review used a temporary checkout, separate database and account, retaining
+the original ignored runtime. Fresh setup exposed a test-fixture ordering bug:
+the MU fixture now waits until the reference gate class is available, so it can
+load before plugin activation. Installer database defaults are unchanged.
+
+The new assertions cover the combined capability/callback registration and
+changed-value sanitization cases above. Capability-only registration,
+revocation mid-invocation, Core query privacy/output shapes, post-effect error
+recovery, resources, prompts, STDIO, OAuth and native WebMCP still need separate
+verification. This acceptance is scoped to this loopback HTTP read-only path;
+no production site was deployed or patched and no AISVS conformance is claimed.

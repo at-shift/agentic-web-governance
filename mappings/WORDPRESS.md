@@ -1,9 +1,9 @@
 # WordPress Mapping
 
 **Mapping version:** Draft 0.1  
-**Target baseline:** WordPress 7.1+
+**Target baseline:** WordPress 7.1+; local tested stack: 7.2 / Adapter 0.7.3
 
-**Last reviewed:** 2026-12-06
+**Last reviewed:** 2026-12-13
 
 ## 1. Purpose
 
@@ -92,8 +92,8 @@ Application Password does not prove that a human made the decision outside the
 agent's authority. Approval still needs RFC 0003's independent verifier,
 action/principal binding and execution-time checks. These are conditional
 integration prerequisites, not new tests or an instruction to create a missing
-Agents API adapter. The installed E2E baseline stays WordPress 7.1.5 / official
-MCP Adapter 0.7.2.
+Agents API adapter. The local E2E baseline is WordPress 7.2 / official MCP Adapter 0.7.3,
+accepted December 13. Agents API is not installed.
 
 ### 2.2 Agents API 0.19/0.21 validation candidates
 
@@ -112,6 +112,42 @@ recomputed. Version 0.21.0 adds required backend `next_runs(array $routine_ids)`
 validate missing/unknown IDs and confirm status reads perform no repairs.
 AWG implements none of these consumers; these are conditional integration
 candidates, not new local coverage or a reason to add an adapter.
+
+### 2.3 Agents API 0.22-0.25 validation candidates
+
+Published December 9-13, these releases are contract and privacy candidates,
+even though version numbers remain below 1.0. No Agents API consumer is present
+in AWG; do not create one merely to fill evidence rows.
+
+- 0.22 selects default transcript storage with `'posts'` or `'table'`; the old
+  boolean true opts into neither. Table selection migrates posts in verified
+  batches before deletion. Test ownership, partial migration, restart and failure.
+- 0.23 changes the JSON-RPC chat contract to A2A 0.3 Task/SSE envelopes and
+  `message.contextId`, replacing `params.sessionId` / `message/delta`. Test owner
+  isolation, stream disconnect and `tasks/get` recovery. This is one upstream
+  implementation's 0.3 contract, not an AWG adoption of or proof against A2A 1.0.
+- 0.24 adds paged `read_messages()`/`append_messages()`, summary-only session
+  lists and staged message-row migration. Custom stores/wrappers must implement
+  the current contract. Read-only legacy access is distinct from transactional
+  write migration and background draining; test cursors, owner/workspace scope
+  and migration ownership. 0.24.2 makes appends replay-safe by supplied message ID;
+  this is not idempotency of the tools invoked by those messages.
+- Agent-scoped passwords authenticate only `/agents-api/v1/agent/` routes;
+  other REST routes and XML-RPC deny them. They do not grant AWG's `/mcp/`
+  endpoint access. Test effective routing, revocation and agent access separately;
+  a route prefix or identity does not establish independent human approval.
+- 0.25 adds optional conversation-search interfaces and per-owner/workspace
+  search with bounded results and FULLTEXT/substring paths. Verify snippets,
+  titles, cross-owner isolation, migration and retention before exposing search.
+
+[Release changelog](https://github.com/Automattic/agents-api/blob/v0.25.0/CHANGELOG.md)
+and PRs [615](https://github.com/Automattic/agents-api/pull/615),
+[619](https://github.com/Automattic/agents-api/pull/619),
+[620](https://github.com/Automattic/agents-api/pull/620),
+[622](https://github.com/Automattic/agents-api/pull/622),
+[625](https://github.com/Automattic/agents-api/pull/625), and
+[628](https://github.com/Automattic/agents-api/pull/628) are upstream evidence,
+not assertions run by AWG.
 
 ## 3. Core mapping
 
@@ -184,7 +220,7 @@ registration-time callback wrapper and a second security-sensitive execution
 path. Compatibility can be reconsidered as a separate adapter if demonstrated
 deployment demand outweighs that cost.
 
-The tested official MCP Adapter 0.6.1, 0.7.0, 0.7.1, and 0.7.2 paths delegate
+The tested official MCP Adapter 0.6.1, 0.7.0, 0.7.1, 0.7.2 and 0.7.3 paths delegate
 Ability-backed tools to `WP_Ability::check_permissions()` and
 `WP_Ability::execute()`. The same
 governance boundary therefore covers its permission probe and execution
@@ -203,14 +239,14 @@ internals nor a custom transport, so no implementation fork is added here. The
 0.7.0 sessionless acceptance run confirms that this boundary remains effective
 under exact MCP `2026-07-28` projection.
 
-Version 0.7.1 introduced the stored-session bounds retained in 0.7.2. It bounds
+Version 0.7.1 introduced the stored-session bounds retained in 0.7.3. It bounds
 stored initialization parameters to 4 KiB per session and returns `ability_not_found`
 for both missing and non-exposed Abilities. Treat that error as a safe refusal,
 not permission to bypass discovery or probe a private capability. The Adapter's
 storage limit protects its transport state; AWG must still bound and minimize
 its own evidence and workflow stores.
 
-Version 0.7.2 is the current tested Adapter baseline with WordPress 7.1.5.
+Version 0.7.2 introduced input preparation, tested November 24 on WordPress 7.1.5.
 It prepares/validates input before Ability permission probes. Invalid input
 stops before callbacks and late `mcp_adapter_pre_tool_call` /
 `mcp_adapter_pre_prompt_get` filters; use early normalization rather than repair
@@ -220,81 +256,58 @@ separate synthetic gate does not extend the shipped site-summary allowlist.
 The current sessionless revision still requires its version header; 0.7.2's
 older-client compatibility fix does not widen AWG's protocol baseline.
 
-Merged, unreleased official Adapter [PR 413](https://github.com/WordPress/mcp-adapter/pull/413) flushes runtime object caches
-before each STDIO message when the cache supports `flush_runtime`. HTTP calls
-are separate requests and are not affected. The current E2E uses HTTP only.
-Before a STDIO integration, verify permission revocation and external target
-changes across messages in one process, including unsupported flush backends;
-do not clear a site's whole persistent cache or assume this fix shipped in
-0.7.2. The governance gate's request-local allow memo is not native STDIO proof.
+Released Adapter 0.7.3 is the current tested baseline with WordPress 7.2.
+It includes [PR 413](https://github.com/WordPress/mcp-adapter/pull/413)'s
+per-message STDIO runtime-cache flush where `flush_runtime` is supported;
+unsupported backends are untouched. It does not flush a whole persistent cache.
+HTTP acceptance does not prove cross-message permission revocation or target
+refresh in a long-lived STDIO process. Those remain integration candidates.
+
+The release also maps `open_world` to `openWorldHint` (Core spelling wins,
+null falls back) and reindexes resource contents into a JSON array. Core's own
+`open_world` declaration is 7.3 development; do not infer its availability in
+7.2 from the Adapter release. The reference adds no annotation or resource
+consumer, and hints never grant execution or external-transmission authority.
 
 ### 4.2 WordPress 7.2 validation candidate
 
-Merged development commit `1881d63d19` adds `required_capabilities` to Abilities.
-Those checks precede an optional `permission_callback`; the final
-`wp_ability_permission_result` filter receives `false` when a capability is
-missing. The new `has_required_capabilities` discovery filter does not run
-permission callbacks or prove execution authority. These are 7.2 development
-contracts, not features or acceptance results of the pinned 7.1 stack.
+WordPress 7.2 is stable from December 8. The December 13 local E2E accepts it
+with official MCP Adapter 0.7.3. The section anchor is retained for existing
+links; validation is deliberately narrower than the complete 7.2 feature set.
 
-Before advancing the reference baseline, verify against actual WordPress 7.2:
+The released `required_capabilities` check precedes an optional permission
+callback; the final `wp_ability_permission_result` filter receives false for a
+missing capability. Discovery's `has_required_capabilities` filter does not run
+permission callbacks or grant execution. The combined-capability/callback
+fixture now verifies denial through direct Core, authenticated native REST HTTP,
+and MCP. On MCP, missing `read` reaches the final filter but not the callback,
+policy reservation or executor. The shipped site-summary callback stays intact.
 
-- missing required capability stays denied through direct Ability, REST, and
-  official MCP paths, without invoking the execution callback;
-- capability-only and combined capability/callback registration still reach
-  the governance gate on allow, and governance preserves every native denial;
-- discovery inclusion cannot bypass input-dependent permission or governance;
-- revoking capability between proposal and dispatch prevents execution;
-- if adding `core/content-query` to scope, use the changed author-object filter
-  and verify author metadata visibility with distinct user principals.
+Core's public `prepare_input()` normalizes, validates, sanitizes, then validates
+again when sanitization changes the value. Direct `check_permissions()` does
+not prepare raw input itself. Use the public API, stop on WP_Error, and do not
+call protected `sanitize_input()` or the superseded unreleased `coerce_input()`.
+The reference gate needs no compatibility wrapper for this native path.
 
-The author-filter contract changed in `e29e51dac6`; `38a613a3f9` narrows author
-metadata disclosure. Neither change automatically expands AWG's allowlist.
-These are implementation and compatibility candidates, not reasons to emulate
-7.2 in the reference plugin or claim a new E2E `ACCEPTED` result now.
+The synthetic fixture now proves that a whitespace label passing initial
+validation becomes empty after sanitization and is rejected, both directly and
+via MCP, before any permission, reservation or effect. Validation observes both
+values. A valid trimmed label and normalized integer reach MCP permission and
+execution unchanged with one policy reservation; native REST returns the same
+prepared value. These are selected assertions, not general schema conformance.
 
-Development commit `d1406a35d9` adds shared input coercion and format sanitization
-after validation, before permission checks and execution. Nested coercion
-errors now fail with `ability_invalid_input` instead of falling back to raw
-input. Before a 7.2 upgrade, verify that permission probes and execution bind
-the same effective input, including schema defaults and normalization filters,
-and that type/format changes cannot reuse a different proposal or reserve one
-invocation's budget twice. Invalid/coercion-colliding input must reach neither
-permission nor execution callbacks.
+Remaining implementation/compatibility candidates:
 
-Development commit `8af9d90441` preserves REST result schema shape, including
-empty objects at the root and within lists, and disables `_fields`/`_embed`
-processing for the run route. Test these result shapes separately from MCP
-wire projection; do not infer one transport's compatibility from another's.
-Neither development change is claimed for the pinned WordPress 7.1.5 stack.
+- capability-only registration and revocation between proposal and dispatch;
+- discovery inclusion versus input-dependent permission and governance;
+- schema defaults, nested sanitization/collisions, filter rejection and bounds;
+- native REST empty-object/list result shapes independently of MCP projection;
+- Core query Abilities' author-object contract, author visibility, nonempty
+  user identifiers and URI output shapes before adding any to scope.
 
-The November 6 direct-probe clarification (`4110c7f0a3`) is superseded by
-[November 10 development commit `d30bfa8c80`](https://github.com/WordPress/wordpress-develop/commit/d30bfa8c80).
-`check_permissions()` still does not prepare input; a future 7.2 integration
-must first call public `prepare_input()` and stop on `WP_Error`. That method
-normalizes, validates, then sanitizes, and is shared by `execute()` and the REST
-permission probe. Unreleased public `coerce_input()` is replaced by protected
-`sanitize_input()`; do not call that internal method or retain the superseded
-manual sequence as the integration contract. Verify that preparation failures
-reach neither permission nor execution callbacks and that probe/execute use
-the same effective action without double-counting budgets. The current
-reference uses neither `coerce_input()` nor `sanitize_input()` and retains the 7.1 patch line;
-Beta 5 publication is not a new E2E acceptance result.
-
-Development commit `3fe7aba7db` also restores mandatory registered categories
-instead of an `uncategorized` fallback. The current reference already registers
-its category explicitly; no fallback or untested 7.2 compatibility claim follows.
-
-November 23 development commit
-[`9d7b7c2e3a`](https://github.com/WordPress/wordpress-develop/commit/9d7b7c2e3aef21b32cea66cc842a0c10337d6908)
-adds validation after sanitization when the input changes, including the
-validation filter. A future 7.2 test must reject values made invalid by trimming
-or casting before permission/execution, and verify filters see the effective
-value; unchanged input should not trigger redundant validation. The current
-7.1.5 normalization fixture does not test 7.2 sanitization. Development changes
-also reject empty users-query slugs/usernames and declare URI format for
-content-query links; validate those before exposing either query Ability.
-Neither RC 2 publication nor merged development code establishes AWG acceptance.
+The reference already registers an explicit category, matching 7.2's mandatory
+category contract. No Core query Ability enters the governed allowlist merely
+because 7.2 registers it. Historical 7.1.5 acceptance remains separately dated.
 
 ### 4.3 WordPress 7.3 development output-error candidate
 
@@ -306,8 +319,11 @@ filter uses `ability_output_rejected`. Custom filter errors pass through.
 Before adoption, test a committed effect followed by either output error,
 retain authoritative result/uncertainty, and reconcile before retrying. Read-only
 annotations change error messaging, not authority or proof of no side effect.
-This is neither 7.2 RC 4 behavior nor a tested 7.1.5 migration; the reference
-owns no decoder for these unreleased error codes.
+These distinct error codes are not in the released 7.2 archive; the reference
+owns no decoder for them. December 9-11 main also adds content write Abilities,
+PUT routing, body-input handling and `open_world` for 7.3. Do not expose those
+writes, infer idempotency/rollback from annotations or adopt development routing
+as tested 7.2 behavior.
 
 ## 5. Ability metadata
 
@@ -473,6 +489,14 @@ Application denial and current-revision header requirements remain effective.
 Core checksums match the official manifest. This result updates only the local
 patched baseline; OAuth, native browser behavior, and the live HTTPS site were
 not tested or deployed.
+
+On 2026-12-13, isolated E2E accepted WordPress 7.2 / MCP Adapter 0.7.3 with
+PHP 8.3.36 / MySQL 8.4.9. All 4,127 official Core checksums and the Adapter
+asset digest matched. See [the exact acceptance boundary](../examples/wordpress/e2e/README.md).
+A fresh-install MU-fixture ordering failure was fixed. Combined capability
+refusal and changed-value sanitization are now real native-path assertions;
+the outstanding cases above remain candidates. The original runtime and public
+site were retained; no new production or AISVS assurance result follows.
 
 ### Stage 2: Scoped write delegation
 
