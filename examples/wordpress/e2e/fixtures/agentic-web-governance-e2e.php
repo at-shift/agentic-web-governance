@@ -130,6 +130,10 @@ add_action(
 				},
 				'execute_callback'    => static function ( $input ): array {
 					awg_e2e_record_input( 'execution', $input );
+					if ( 'fail after recording' === ( $input['label'] ?? null ) ) {
+						// Synthetic effect already recorded. A wire error cannot prove rollback.
+						throw new RuntimeException( 'awg-e2e-internal-exception-marker' );
+					}
 					return $input;
 				},
 				'meta'                => array(

@@ -7,13 +7,13 @@ WORDPRESS_DIR="${SCRIPT_DIR}/runtime/wordpress"
 DOWNLOAD_DIR="${SCRIPT_DIR}/runtime/downloads"
 WORDPRESS_VERSION="7.2"
 WORDPRESS_ARCHIVE="${DOWNLOAD_DIR}/wordpress-${WORDPRESS_VERSION}.tar.gz"
-MCP_VERSION="0.7.3"
+MCP_VERSION="0.7.4"
 MCP_ARCHIVE="${DOWNLOAD_DIR}/mcp-adapter-${MCP_VERSION}.zip"
 
 WORDPRESS_URL="https://wordpress.org/wordpress-${WORDPRESS_VERSION}.tar.gz"
 WORDPRESS_SHA256="acacf7a3a824549863e0815ad0f6b2733af8e57483957d44144bf1ba0fa8fc40"
 MCP_URL="https://github.com/WordPress/mcp-adapter/releases/download/v${MCP_VERSION}/mcp-adapter.zip"
-MCP_SHA256="425fe58a58a4ab938d8135556c8baf272f11cd2622b49b3ddfed43cdebff942d"
+MCP_SHA256="b545c691a04644d8e938a24d6995881ec9a7bf256a2078502f7f258cd9ef147f"
 PHP_BIN="${AWG_E2E_PHP:-php}"
 
 if ! PHP_BIN="$(command -v "${PHP_BIN}")"; then

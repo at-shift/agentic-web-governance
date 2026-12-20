@@ -1,8 +1,8 @@
 # WebMCP Mapping
 
 **Mapping version:** Draft 0.1  
-**Upstream snapshot:** 2026-12-10 Draft Community Group Report, repository reviewed 2026-12-13  
-**Last reviewed:** 2026-12-13
+**Upstream snapshot:** 2026-12-18 Draft Community Group Report, repository reviewed 2026-12-20  
+**Last reviewed:** 2026-12-20
 
 ## 1. Purpose
 
@@ -32,7 +32,7 @@ declarative-WebMCP conformance dependency. Host-specific or future declarative
 flows still require the same application authorization, nonterminal-state,
 approval, replay, and evidence controls when they are implemented.
 
-The reference adapter feature-detects `document.modelContext.registerTool()`,
+The reference adapter feature-detects `document.defaultView.toolManager.registerTool()`,
 derives provider origin from the owning document, passes structured input to
 the governance kernel, and returns expected denial or approval states as
 application results. Its deterministic tests exercise the adapter contract;
@@ -44,8 +44,8 @@ traversable, not only descendants. Host scope checks still apply. The reference
 registers on the supplied document and implements no discovery wrapper; native
 document-lifecycle and discovery tests remain compatibility candidates.
 
-The `executeTool()` caller-facing contract accepts a discovered
-`Tool` handle and a JavaScript input object, rejects non-object values, and
+The caller invokes a discovered `Tool` handle via `Tool.execute()` with a
+JavaScript input object. The browser rejects non-object values and
 serializes the object for transfer to the tool's document. The discovered
 `Tool.inputSchema` is a parsed JavaScript object or null when absent. Chrome's
 documented transition deprecates JSON-stringified input from Chrome 155. An
@@ -54,17 +54,13 @@ depend on pre-stringified arguments or schema values as its normal path. The
 current draft treats an omitted or `undefined` input as an empty object; this
 default does not satisfy any required application fields or reduce validation.
 
-Merged PR 254 added optional `outputSchema`; after PR 348 it is declared on
-`ModelContextTool` and exposed on `Tool`, serialized at registration and parsed
-at discovery. The output is expected to match the schema and an agent may
-reject a mismatch; this does not establish universal browser-side validation.
-The reference helpers forward a cloned schema only when supplied. It must
-describe the complete AWG application outcome, not just a successful business
-payload. Omission remains supported, and host registration failure propagates
-without fallback. A declaration cannot suppress refusal, satisfy approval,
-prove an effect completed, or make a result-delivery failure safe to replay.
-Native-browser schema discovery and result delivery remain compatibility
-validation candidates, distinct from the test-host contract checks.
+The draft groups model-facing description, optional title, annotations and
+required input and output schema objects under `naturalLanguageProperties`.
+The group itself can be omitted by tools that do not provide model-facing
+metadata. AWG supplies the group and both schemas, cloning custom declarations
+and using an object output schema by default. This describes the complete
+application outcome. Browser registration and serialization checks remain
+distinct from application validation, approval and outcome reconciliation.
 
 Each page observation still contains the complete tool map required by the
 draft. A non-normative clarification permits agent products to diff, cache,
@@ -128,31 +124,32 @@ not release another call or decrement twice. PR 404 defaults `exposedTo` to
 `[]`, explicitly exposing only to same-origin documents. The helper already
 omits exposure options, so no implementation change or fallback is needed.
 
-PR 375 adds the separate `generalized-tool-calling.md` explainer. Proposed
-`window.toolManager`, window-scoped discovery, serializable values and
-natural-language metadata separation are not replacement IDL in the current
-Draft Report. WPT `1fcfb4937762` adds tentative ToolManager cases; PRs 407/408
-remain open. Review host API availability, document ownership, exposure,
-lifecycle and data-transfer semantics before any actual migration. Retain the
-current helper contract; do not add speculative dual APIs or copy proposed
-Permissions Policy removal into the existing authority boundary.
+PR 375 introduced the separate generic tool-calling explainer. The December 18
+Draft Community Group Report now adopts registration and readiness on the
+window's `ToolManager` (PRs [416](https://github.com/webmachinelearning/webmcp/pull/416)
+and [417](https://github.com/webmachinelearning/webmcp/pull/417)), and moves
+caller execution to `Tool.execute()` (PR [420](https://github.com/webmachinelearning/webmcp/pull/420)).
+Discovery and `toolchange` stay on `document.modelContext` in this snapshot.
+The existing Permissions Policy and provider/consumer exposure boundaries
+still apply. The reference migrates only registration and uses the owning
+window to preserve document provenance. Its Node tests use a fake ToolManager.
 
-Adopted December 8 PR 410 serializes schemas and `executeTool()` input to JSON
-and verifies the parsed value has ECMAScript Object type. Arrays meet that
-platform type; primitives returned by `toJSON()` do not and cause a caller-side
-TypeError. The removed target-side DataError row is not a refusal/effect result.
-This serialization check is separate from JSON Schema and AWG's stricter
-application-input validation. No result decoder or executeTool consumer exists
-in this helper; existing cloning/host-error propagation needs no migration.
+Adopted PR 410's object-valued JSON serialization rules still apply to schema
+and invocation arguments. `Tool.execute()` currently resolves to a serialized
+JSON string. PR 426 proposes returning a JSON value, and PRs 423/424 propose
+changes to error and transport types. The current helper has no caller-side
+decoder. If a caller is added, distinguish pre-dispatch rejection from uncertain
+post-dispatch failure and reconcile state before retry.
 
-Native validation candidates now include WPT `d5471d40cbd0` schema/input
-serialization, `2c99c617f175` Tool.source null after navigation/removal, and
-`bf8f48515db4` inactive/BFCache discovery. An already captured WindowProxy does
-not itself become null or prove provider identity after navigation. Record
-browser build/flags and suite revision before claiming any of those results;
-these are source reviews only. PR 409 result-null semantics, PR 413 Skills,
-and agent-reported navigator discovery issue 415 do not change the adopted
-registration API.
+For native validation, record the browser build, feature flags, platform and WPT
+revision. WPT `6690841bf18d` adds a tentative root `type: "object"` schema check
+ahead of the current Draft Report's registration algorithm.
+`65ff08ea63e4` exercises `Tool.execute()`. `6de0a0060b6a`, `3768f11ee4ec`
+and `6b199f22bf68` cover ToolSource and observer/document changes. Review their
+implementation status separately from draft `ModelContext` discovery. The suite
+was reviewed at source level. The Chrome imperative guide still describes the
+previous API, and issue 422 is a vendor report of manual read-only WooCommerce
+tool tests in Opera AI, with the exact browser/IDL compatibility unverified here.
 
 ## 3. Actors and authority
 
@@ -509,7 +506,7 @@ A WebMCP adapter should test at least:
 - missing, caller-asserted, or ambiguous origin cannot inherit policy,
   delegation, classification, or approval from a known provider;
 - provider origin never substitutes for application authorization;
-- `executeTool()` receives a serializable JavaScript object rather than a
+- `Tool.execute()` receives a serializable JavaScript object rather than a
   pre-stringified JSON argument;
 - a discovered `Tool.inputSchema` is a parsed JavaScript object or null,
   never a pre-stringified schema;

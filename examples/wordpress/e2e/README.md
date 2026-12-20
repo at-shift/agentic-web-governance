@@ -8,7 +8,7 @@ implementations rather than test doubles.
 ## Pinned stack
 
 - WordPress 7.2 (December 8 stable release)
-- Official WordPress MCP Adapter 0.7.3
+- Official WordPress MCP Adapter 0.7.4
 - MCP protocol `2026-07-28` sessionless HTTP requests
 - PHP 8.3+
 - MySQL 8.4+
@@ -27,7 +27,7 @@ installation. The web server listens on `127.0.0.1:8081`.
 
 `verify.php` passes only when all of these statements are true:
 
-1. The running application is exactly WordPress 7.2 with MCP Adapter 0.7.3.
+1. The running application is exactly WordPress 7.2 with MCP Adapter 0.7.4.
 2. An unauthenticated sessionless MCP discovery request is rejected.
 3. An authenticated client can list the default tools without creating a
    legacy MCP session.
@@ -65,8 +65,14 @@ installation. The web server listens on `127.0.0.1:8081`.
 18. MCP authorizes and executes the sanitized value with one policy reservation;
     native REST returns the same prepared value for an authorized principal.
 
+19. Malformed legacy initialization parameters receive `-32602` with the
+    expected and actual types, without issuing a session identifier.
+20. A thrown callback returns a fixed tool error with no private exception
+    text in the response. The fixture's recorded effect persists and the
+    invocation consumes one policy reservation.
+
 The input fixture uses synthetic observations and a separate test gate, not the
-shipped allowlist or production audit store. It demonstrates the 0.7.3 tool
+shipped allowlist or production audit store. It demonstrates the 0.7.4 tool
 path and selected native 7.2 preparation/capability cases, not prompt coverage,
 hostile transport conformance, or general runtime schema bounds.
 
@@ -126,7 +132,7 @@ The new input cases cover the default Adapter's tool/execute-Ability route;
 there is no prompt-path, OAuth, native WebMCP, or WordPress 7.2 acceptance claim.
 
 
-## Latest local verification: 2026-12-13 (Asia/Tokyo)
+## Historical local verification: 2026-12-13 (Asia/Tokyo)
 
 WordPress 7.2 / MCP Adapter 0.7.3 returned `ACCEPTED` with PHP 8.3.36 and
 MySQL 8.4.9. All 4,127 files in the official Core checksum manifest matched;
@@ -145,3 +151,17 @@ revocation mid-invocation, Core query privacy/output shapes, post-effect error
 recovery, resources, prompts, STDIO, OAuth and native WebMCP still need separate
 verification. This acceptance is scoped to this loopback HTTP read-only path;
 no production site was deployed or patched and no AISVS conformance is claimed.
+
+
+## Latest local verification 2026-12-20 (Asia/Tokyo)
+
+WordPress 7.2 with official MCP Adapter 0.7.4 returned `ACCEPTED` on isolated
+loopback HTTP using PHP 8.3.36. The archives matched the prior verified Core
+SHA-256 and the new Adapter release asset SHA-256. The run used a temporary
+checkout and a fresh database and account.
+
+The added cases cover the default tool wrapper's client-facing exception
+redaction and the malformed initialize response. A failure arriving after the
+fixture recorded an effect demonstrates why the client must reconcile outcomes
+before retrying. Durable recovery, log retention policies, prompt/resource
+redaction, STDIO, OAuth and official MCP conformance remain separate checks.

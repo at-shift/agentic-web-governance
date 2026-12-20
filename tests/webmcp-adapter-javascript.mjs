@@ -14,20 +14,29 @@ import {
 
 function fakeDocument() {
   const registrations = new Map();
-  return {
+  const documentObject = {
     location: { href: "https://example.test/dashboard?agent=1" },
     registrations,
-    modelContext: {
-      async registerTool(tool, options = {}) {
-        registrations.set(tool.name, tool);
-        options.signal?.addEventListener(
-          "abort",
-          () => registrations.delete(tool.name),
-          { once: true },
-        );
+    defaultView: {
+      toolManager: {
+        async registerTool(tool, options = {}) {
+          assert.equal(this, documentObject.defaultView.toolManager);
+          const properties = tool.naturalLanguageProperties;
+          assert.equal(typeof properties.description, "string");
+          assert.equal(typeof properties.inputSchema, "object");
+          assert.equal(typeof properties.outputSchema, "object");
+          assert.equal(Object.hasOwn(tool, "description"), false);
+          registrations.set(tool.name, tool);
+          options.signal?.addEventListener(
+            "abort",
+            () => registrations.delete(tool.name),
+            { once: true },
+          );
+        },
       },
     },
   };
+  return documentObject;
 }
 
 function kernelWith({ proposal, execution }) {
@@ -63,7 +72,12 @@ let passed = 0;
 await assert.rejects(
   () =>
     register(
-      { location: { href: "https://example.test/" } },
+      {
+        location: { href: "https://example.test/" },
+        modelContext: {
+          registerTool() { assert.fail("Legacy registration was attempted"); },
+        },
+      },
       kernelWith({}),
     ),
   (error) =>
@@ -74,11 +88,11 @@ passed += 1;
 {
   const documentObject = fakeDocument();
   const kernel = kernelWith({});
-  const hostRegister = documentObject.modelContext.registerTool;
+  const hostRegister = documentObject.defaultView.toolManager.registerTool;
   let registrationOptions;
-  documentObject.modelContext.registerTool = async (tool, options) => {
+  documentObject.defaultView.toolManager.registerTool = async function (tool, options) {
     registrationOptions = options;
-    return hostRegister(tool, options);
+    return hostRegister.call(this, tool, options);
   };
   // PR 326 documents host opt-in, not application authority. This reference
   // stays same-origin even if an unsupported exposure option is supplied.
@@ -87,12 +101,10 @@ passed += 1;
   });
   assert.deepEqual(Object.keys(registrationOptions), ["signal"]);
   assert.equal(Object.hasOwn(registrationOptions, "exposedTo"), false);
-  assert.equal(
-    Object.hasOwn(
-      documentObject.registrations.get("reference_tool"),
-      "outputSchema",
-    ),
-    false,
+  assert.deepEqual(
+    documentObject.registrations.get("reference_tool")
+      .naturalLanguageProperties.outputSchema,
+    { type: "object" },
   );
   assert.deepEqual(kernel.calls.proposed, []);
   assert.deepEqual(kernel.calls.executed, []);
@@ -132,15 +144,15 @@ for (const [proposalStatus, executionStatus, expectedStatus] of [
   };
   await register(documentObject, kernel, { outputSchema });
   const tool = documentObject.registrations.get("reference_tool");
-  assert.deepEqual(tool.outputSchema, outputSchema);
-  assert.notEqual(tool.outputSchema, outputSchema);
+  assert.deepEqual(tool.naturalLanguageProperties.outputSchema, outputSchema);
+  assert.notEqual(tool.naturalLanguageProperties.outputSchema, outputSchema);
   outputSchema.properties.status.enum.push("caller-mutated");
   assert.equal(
-    tool.outputSchema.properties.status.enum.includes("caller-mutated"),
+    tool.naturalLanguageProperties.outputSchema.properties.status.enum.includes("caller-mutated"),
     false,
   );
 
-  const validate = new Ajv2020({ strict: true }).compile(tool.outputSchema);
+  const validate = new Ajv2020({ strict: true }).compile(tool.naturalLanguageProperties.outputSchema);
   const result = await tool.execute({});
   assert.equal(result.status, expectedStatus);
   assert.equal(validate(result), true, JSON.stringify(validate.errors));
@@ -152,8 +164,8 @@ for (const [proposalStatus, executionStatus, expectedStatus] of [
   const documentObject = fakeDocument();
   const kernel = kernelWith({});
   const failure = new TypeError("Host rejected output schema");
-  documentObject.modelContext.registerTool = async (tool) => {
-    assert.deepEqual(tool.outputSchema, { type: "object" });
+  documentObject.defaultView.toolManager.registerTool = async (tool) => {
+    assert.deepEqual(tool.naturalLanguageProperties.outputSchema, { type: "object" });
     throw failure;
   };
   await assert.rejects(
@@ -172,7 +184,7 @@ for (const name of ["InvalidStateError", "NotAllowedError"]) {
   const documentObject = fakeDocument();
   const kernel = kernelWith({});
   const failure = new DOMException("Host rejected registration", name);
-  documentObject.modelContext.registerTool = async () => {
+  documentObject.defaultView.toolManager.registerTool = async () => {
     throw failure;
   };
   await assert.rejects(
@@ -239,8 +251,8 @@ passed += 1;
   const registration = await register(documentObject, kernel);
   const tool = documentObject.registrations.get("reference_tool");
   assert.equal(registration.ownerOrigin, "https://example.test");
-  assert.equal(tool.annotations.readOnlyHint, true);
-  assert.equal(tool.annotations.consequentialHint, false);
+  assert.equal(tool.naturalLanguageProperties.annotations.readOnlyHint, true);
+  assert.equal(tool.naturalLanguageProperties.annotations.consequentialHint, false);
 
   const result = await tool.execute({ origin: "https://attacker.test" });
   assert.equal(result.status, "succeeded");
@@ -425,7 +437,7 @@ passed += 1;
   });
   assert.deepEqual(
     documentObject.registrations.get("agentic_web_governance_site_summary")
-      .outputSchema,
+      .naturalLanguageProperties.outputSchema,
     { type: "object" },
   );
   const result = await documentObject.registrations

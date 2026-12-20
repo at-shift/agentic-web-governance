@@ -1,7 +1,7 @@
 # OWASP AISVS 1.01 Test Evidence Map
 
 **Status:** Review aid; no AISVS conformance claim  
-**Last reviewed:** 2026-12-13  
+**Last reviewed:** 2026-12-20  
 **Initial AWG code/test snapshot:** `494f2edc841ed920299c1bb5694f3c14e9a51e49`  
 **Additive review:** 2026-12-13, native 7.2 E2E changes based on `ba3cdba`  
 **AISVS source:** tag `v1.01`, commit `3ae3af45c363467b8ad823ef79219236e67ca22f`
@@ -75,7 +75,7 @@ snapshot. All unit/fixture assertions must be rerun when their code changes.
 | B-OUTCOMES | [WebMCP tests](../tests/webmcp-adapter-javascript.mjs): the `proposalStatus` / `executionStatus` loop, `outputSchema`, and `new Ajv2020` | Four AWG envelopes are checked by Ajv in the test, and the host schema is copied. The helper does not install a runtime output validator. |
 | B-GATES | Same file: blocks using `POLICY_DENIED`, `WRITE_REQUIRES_REVIEW`, and `INPUT_REJECTED_BY_APPLICATION` | Denied/pending policy and rejected input do not dispatch the fake kernel. Not a real browser security evaluation. |
 | B-CANCEL | Same file: `Cancelled during policy evaluation`, `proposal-dispatched`, and pre-aborted-signal blocks | Cancellation before dispatch stops it; a completed result after dispatch is not falsely converted to rollback. No inference/process kill is implemented. |
-| H-WP | [Local E2E verifier](../examples/wordpress/e2e/verify.php) and [acceptance boundary](../examples/wordpress/e2e/README.md) | Harness covers authenticated/anonymous discovery, hidden/missing Ability refusal, native permission denial, ten calls then rate denial, bounded evidence, and oversized initialization. It uses loopback HTTP and Application Passwords, not OAuth. Rerun November 24 on WP 7.1.5 / Adapter 0.7.2: synthetic invalid input stops before callbacks; Core/MCP normalized input agrees with one policy reservation; headerless current revision is refused. December 13 rerun on WP 7.2 / Adapter 0.7.3 adds direct/REST/MCP combined-capability refusal, direct/MCP changed-value sanitization rejection and one sanitized-input policy reservation. No prompt/STDIO/OAuth or native-browser coverage. |
+| H-WP | [Local E2E verifier](../examples/wordpress/e2e/verify.php) and [acceptance boundary](../examples/wordpress/e2e/README.md) | Harness covers authenticated/anonymous discovery, hidden/missing Ability refusal, native permission denial, ten calls then rate denial, bounded evidence, and oversized initialization. It uses loopback HTTP and Application Passwords, not OAuth. Rerun November 24 on WP 7.1.5 / Adapter 0.7.2: synthetic invalid input stops before callbacks; Core/MCP normalized input agrees with one policy reservation; headerless current revision is refused. December 13 rerun on WP 7.2 / Adapter 0.7.3 adds direct/REST/MCP combined-capability refusal, direct/MCP changed-value sanitization rejection and one sanitized-input policy reservation. December 20 E2E on 7.2 / 0.7.4 adds malformed initialize typing and fixed wire error redaction after a synthetic effect. No prompt/STDIO/OAuth or native-browser coverage. |
 | H-SUPPLY | [E2E setup](../examples/wordpress/e2e/setup.sh) | Inspected archive-digest and exact-version checks. December 13 installation, 4,127 official Core checksums and Adapter asset digest passed; cached-old-Core refusal checked. Not a malicious-archive or signer-verification test. |
 
 ## 3. C9 mapping
@@ -275,6 +275,21 @@ Agents API 0.22-0.25 transcript, A2A and credential changes are conditional
 integration/privacy candidates [listed separately](WORDPRESS.md#23-agents-api-022-025-validation-candidates).
 Neither upstream message-append deduplication nor ordinary App Password E2E
 establishes tool-effect replay safety or agent-scoped password coverage.
+
+December 20 review updates the test evidence without changing the selected
+v1.01 rows. H-WP now includes a 7.2 / Adapter 0.7.4 run with a fixed client
+error after the fixture recorded an effect. This supplies effect-then-failure
+evidence for one HTTP path (N2). Retry suppression, durable authoritative
+lookup and effect reconciliation remain outstanding. The malformed initialize
+case narrows one N4 gap. A future official run should select Conformance
+v0.2.0 and the frozen 2026-07-28 server requirements, with auth, environment
+and unscored outcomes documented independently.
+
+N6 now checks the registration shape against a fake ToolManager. Native
+registration, discovery and invocation still need a browser run pinned to
+its build, flags and matching WPT revision. For any future skill loader or
+runtime stop control, track AISVS 1.02-dev's location-independent skill
+re-approval and actual shutdown verification separately from the v1.01 matrix.
 
 ### 6.2 Integration prerequisites before widening capability
 

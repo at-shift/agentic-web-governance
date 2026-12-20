@@ -106,17 +106,17 @@ export async function registerGovernedWebMcpTool({
   title,
   description,
   inputSchema = { type: "object", additionalProperties: false },
-  outputSchema,
+  outputSchema = { type: "object" },
   annotations,
   validateInput = () => true,
   buildAction,
   registrationSignal,
 }) {
-  const modelContext = documentObject?.modelContext;
-  if (!modelContext || typeof modelContext.registerTool !== "function") {
+  const toolManager = documentObject?.defaultView?.toolManager;
+  if (!toolManager || typeof toolManager.registerTool !== "function") {
     throw new WebMcpAdapterError(
       "WEBMCP_UNAVAILABLE",
-      "document.modelContext.registerTool is unavailable",
+      "The owning window's toolManager.registerTool is unavailable",
     );
   }
   if (
@@ -149,15 +149,15 @@ export async function registerGovernedWebMcpTool({
 
   const tool = {
     name,
-    ...(typeof title === "string" && title.length > 0 ? { title } : {}),
-    description,
-    inputSchema: structuredClone(inputSchema),
-    // This describes the complete AWG outcome, not only its business result.
-    // Declaration does not replace governance or add host-side validation.
-    ...(outputSchema === undefined
-      ? {}
-      : { outputSchema: structuredClone(outputSchema) }),
-    annotations: normalizeAnnotations(annotations),
+    // ToolManager requires both schemas when publishing model-facing metadata.
+    // The default describes the whole AWG result object, including refusals.
+    naturalLanguageProperties: {
+      ...(typeof title === "string" && title.length > 0 ? { title } : {}),
+      description,
+      inputSchema: structuredClone(inputSchema),
+      outputSchema: structuredClone(outputSchema),
+      annotations: normalizeAnnotations(annotations),
+    },
     execute: async (inputObject = {}, options = {}) => {
       const invocationSignal = options.signal;
       throwIfAborted(invocationSignal);
@@ -225,7 +225,7 @@ export async function registerGovernedWebMcpTool({
 
   // Omitting exposedTo deliberately keeps the reference adapter same-origin.
   // Cross-origin exposure needs a separate, explicit application policy.
-  await modelContext.registerTool(tool, {
+  await toolManager.registerTool(tool, {
     signal: registrationController.signal,
   });
 

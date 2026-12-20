@@ -35,7 +35,7 @@ assert_true(
 	'Reference plugin is inactive.'
 );
 $mcp_data = get_plugin_data( WP_PLUGIN_DIR . '/mcp-adapter/mcp-adapter.php', false, false );
-assert_same( '0.7.3', $mcp_data['Version'] ?? null, 'MCP Adapter version' );
+assert_same( '0.7.4', $mcp_data['Version'] ?? null, 'MCP Adapter version' );
 pass( 'Pinned WordPress and MCP Adapter versions are active' );
 
 $debug_log = WP_CONTENT_DIR . '/debug.log';
@@ -353,6 +353,30 @@ assert_same( 400, $headerless['status'], 'Current revision without version heade
 assert_true( empty( $headerless['headers']['mcp-session-id'] ), 'Headerless refusal created a session.' );
 pass( 'MCP 2026-07-28 still requires its version header after the Adapter compatibility fix' );
 
+// initialize is a separate, older transport path in this test. Preserve the
+// malformed value so the actual Adapter, not this verifier, classifies it.
+$malformed = request( $admin_auth, array( 'jsonrpc' => '2.0', 'id' => 221, 'method' => 'initialize', 'params' => 'invalid' ), '2025-11-25' );
+assert_same( -32602, $malformed['json']['error']['code'] ?? null, 'Malformed initialize parameter code' );
+assert_contains( 'Expected object, got string', $malformed['json']['error']['message'] ?? '', 'Malformed initialize error identifies the types.' );
+assert_true( empty( $malformed['headers']['mcp-session-id'] ), 'Malformed initialization created a session.' );
+pass( 'Malformed initialization returns typed invalid-params without creating a session' );
+
+delete_option( 'awg_e2e_input_observations' );
+$failure = call_tool( $admin_auth, 222, 'mcp-adapter-execute-ability', array(
+	'ability_name' => $fixture_ability,
+	'parameters'   => array( 'count' => 2, 'label' => 'fail after recording' ),
+) );
+assert_same( true, $failure['result']['isError'] ?? null, 'Thrown callback result classification' );
+assert_contains( 'The callback threw an exception.', $failure['result']['content'][0]['text'] ?? '', 'Client receives a fixed callback error.' );
+assert_false( str_contains( wp_json_encode( $failure ), 'awg-e2e-internal-exception-marker' ), 'The client received private exception detail.' );
+wp_cache_delete( 'awg_e2e_input_observations', 'options' );
+wp_cache_delete( 'notoptions', 'options' );
+$failure_state = get_option( 'awg_e2e_input_observations', array() );
+$effect = array( array( 'count' => 2, 'label' => 'fail after recording' ) );
+assert_same( $effect, $failure_state['policy'] ?? null, 'Failure reserved policy once' );
+assert_same( $effect, $failure_state['execution'] ?? null, 'The synthetic effect persisted despite the wire error' );
+pass( 'Adapter withholds internal exception detail after a recorded synthetic effect' );
+
 $debug_output = (string) file_get_contents( $debug_log );
 foreach ( array( 'PHP Fatal error', 'PHP Parse error', 'PHP Warning', 'PHP Notice', 'PHP Deprecated' ) as $php_problem ) {
 	assert_false( str_contains( $debug_output, $php_problem ), 'WordPress debug log contains: ' . $php_problem );
@@ -409,11 +433,12 @@ function request( ?array $auth, array $payload, string $protocol = AWG_E2E_PROTO
 	if ( ! is_string( $method ) ) {
 		fail( 'MCP request method is missing.' );
 	}
-	$params = is_array( $payload['params'] ?? null ) ? $payload['params'] : array();
+	$params = $payload['params'] ?? array();
 	// MCP 2026-07-28 is sessionless. Each request carries the exact revision and
 	// client context, so this verifier cannot accidentally pass by reusing a
 	// legacy 2025 session negotiated by an initialize request.
 	if ( AWG_E2E_PROTOCOL === $protocol ) {
+		assert_true( is_array( $params ), 'Sessionless test parameters must support _meta.' );
 		$params['_meta'] = array(
 			'io.modelcontextprotocol/protocolVersion'    => AWG_E2E_PROTOCOL,
 			'io.modelcontextprotocol/clientCapabilities' => new stdClass(),

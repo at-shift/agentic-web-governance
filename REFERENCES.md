@@ -1,6 +1,6 @@
 # References and Evidence Map
 
-**Last reviewed:** 2026-12-13
+**Last reviewed:** 2026-12-20
 
 ## 1. Evidence levels
 
@@ -122,6 +122,7 @@ or proof that a failed response can be safely replayed.
 - [MCP Adapter 0.7.0 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.0)
 - [MCP Adapter 0.7.1 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.1)
 - [MCP Adapter 0.7.2 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.2)
+- [MCP Adapter 0.7.4 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.4), published 2026-12-16
 - [MCP Adapter 0.7.3 release](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.3), published 2026-12-10
 - [MCP Adapter input preparation fix](https://github.com/WordPress/mcp-adapter/pull/444)
 - [MCP Adapter input migration notes](https://github.com/WordPress/mcp-adapter/blob/v0.7.2/docs/migration/ability-input-preparation.md)
@@ -178,6 +179,14 @@ precedence; null falls back to `openWorldHint`) and `resources/read` content-lis
 reindexing to preserve JSON array shape. These are published Adapter contracts;
 Core's built-in annotation remains 7.3 development. The current reference has
 no resource consumer or new annotation to migrate; no untested path is claimed.
+
+On December 20, isolated HTTP E2E accepted WordPress 7.2 with released Adapter
+0.7.4. The new test exercises fixed client-facing exception text after a
+recorded synthetic effect and checks malformed initialization's `-32602`
+classification. This validates the tool wrapper, with server logs and other
+component paths to be assessed separately. An execution error does not
+establish rollback. AWG does not use the newly deprecated protocol-version
+helpers. [Release and scope](examples/wordpress/e2e/README.md).
 
 ### Automattic Agents API [B]
 
@@ -258,6 +267,13 @@ proves tool-effect idempotency, independent approval or transcript privacy for
 an untested consumer. See [the migration candidates](mappings/WORDPRESS.md#23-agents-api-022-025-validation-candidates)
 and [the published changelog](https://github.com/Automattic/agents-api/blob/v0.25.0/CHANGELOG.md).
 AWG has no such consumer, so no new runtime is installed.
+
+Versions 0.25.1–0.28 are published. They change writer-private session
+projection, rename transports to connectors, add participant-based channels
+and replace the recording capability with agent-token ownership. Verify human
+participation, per-agent session ownership, author provenance and redaction
+before integrating. The [compatibility checklist](mappings/WORDPRESS.md#24-agents-api-0251028-validation-candidates)
+covers the supported boundaries and release sequence. AWG has no such consumer.
 
 ### WordPress Agent User proposal [B]
 
@@ -359,9 +375,20 @@ issuer-bound client assertions; AWG's Application Password E2E does not test
 those OAuth roles. PR 3552 removes deprecated features from current overview
 examples. No schema-shape or authentication implementation migration is claimed.
 
+The official test runner [v0.2.0](https://github.com/modelcontextprotocol/conformance/releases/tag/v0.2.0)
+is published at `42652fa94e5797dab97380c765564ecb2d4ccbbe`.
+Its default revision is 2026-07-28 and its [frozen requirements manifest](https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/requirements/2026-07-28.yaml)
+anchors requirements to 0.2.0-alpha.10 at protocol release. Use that manifest
+to select the server role and required set for any future run. Keep optional
+or pending, expected failures, skips and extension cases visible separately;
+record endpoint/authentication, runtime and exact version. The December 20
+AWG result uses its own local HTTP verifier. No official runner environment
+or pass was recorded.
+
 ### WebMCP [B]
 
-- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-12-04 snapshot
+- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-12-18 snapshot
+- [WebMCP draft source reviewed December 20](https://github.com/webmachinelearning/webmcp/tree/66f20ac5360da4c46764437823fc7b7552aba109)
 - [WebMCP repository](https://github.com/webmachinelearning/webmcp)
 - [Browser and Agent Implementation Status](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)
 - [Web Platform Tests: WebMCP source](https://github.com/web-platform-tests/wpt/tree/master/webmcp)
@@ -606,8 +633,8 @@ PR 375 merges a separate generic-calling explainer, not replacement IDL in the
 Draft Report. WPT [`1fcfb4937762`](https://github.com/web-platform-tests/wpt/commit/1fcfb49377623057d50e70ab8cb8ec90831c23d1)
 adds tentative `window.toolManager` cases. Preserve that distinction before
 migrating registration, cloning or discovery. PRs 407/408's annotation defaults
-and `window.getTools()` remain open; the current helper retains
-`document.modelContext.registerTool()` with no speculative fallback.
+and `window.getTools()` were open at the December 6 review. The helper then
+used `document.modelContext.registerTool()`.
 
 December 10 Draft Report includes merged [PR 410](https://github.com/webmachinelearning/webmcp/pull/410)
 (December 8, `818b5c0492a8a23a4ee8bc3d988416684a380f3f`): schema values and
@@ -628,6 +655,15 @@ native test. PR 409's undefined-result handling and PR 413's Skills explainer
 remain open, alongside 393/407/408. Issue 415 is an agent-side discovery report,
 not a normative move to navigator. PR 412's Opera status entry is an upstream
 implementation listing, not AWG interoperability evidence.
+
+The [December 18 draft](https://webmachinelearning.github.io/webmcp/) adopts
+`window.toolManager` registration/readiness and model-facing metadata grouping
+(PRs 416/417), and moves consumer invocation to `Tool.execute()` (PR 420).
+`document.modelContext.getTools()` remains the draft discovery interface and
+the result still resolves to a serialized JSON string. AWG migrates its
+registration helper and uses the owning document's window. This keeps its
+same-origin registration default and structured application outcome. Node
+contract tests passed with a fake host. [Upstream and WPT boundaries](mappings/WEBMCP.md#2-upstream-boundary).
 
 ### A2A Protocol [B]
 
@@ -706,6 +742,12 @@ The newly published [meeting summary](https://www.ipa.go.jp/digital/ai/expert-gr
 discusses finer agent/tool/permission roles within the three actor categories
 and aims at a March 2027 revision. This is deliberation, not a published new
 edition or a new Japan-profile control.
+
+On December 14 IPA published the [fourth risk working-group summary](https://www.ipa.go.jp/digital/ai/expert-group-on-aigfb/dbu78f0000002t7r-att/expert-group-on-aigfb-wg-20261126-summary.pdf)
+for its November 26 meeting. It records continued discussion of AI-agent and
+physical-AI risks and mitigation. Detailed mitigation papers are listed as
+non-public. The summary documents deliberation and the profile still cites
+published guideline 1.2.
 
 ### Personal information
 
@@ -1195,3 +1237,45 @@ release or contract; do not turn every upstream edit into an AWG requirement.
 - Scope: local E2E baseline/tests and bounded documentation updates. No native
   WebMCP/WPT, STDIO/resource/prompt/OAuth conformance, production write approval,
   AISVS compliance or public-site deployment follows from the acceptance.
+
+### Review window: 2026-12-13 to 2026-12-20
+
+- WebMCP adopts ToolManager registration and `Tool.execute()` in the December 18
+  draft. The AWG provider example migrates to ToolManager and declares both
+  schemas under `naturalLanguageProperties`. Its 18 Node tests pass. The
+  November 26 Chrome guide still describes the prior API. WPT source through
+  `6b199f22bf686136202e5c769181b37d5eff4fea` covers registration shape,
+  execution and ToolSource/observer lifecycle.
+  Native verification is pending. PRs 423/424/426 and Skills are proposals.
+  Issue 422 is a vendor's manual Opera AI/WooCommerce read-only observation.
+- Released Adapter 0.7.4 with WordPress 7.2 is `ACCEPTED` on the isolated
+  HTTP verifier. Both archive hashes matched. The new tests cover callback
+  detail redaction with a persisted synthetic effect and malformed initialize
+  typing. Automatic retry, server log policy and full transport conformance
+  need separate evidence. The 7.3 development branch expands term/user writes,
+  query Abilities, input handling and not-found handling. Review authority
+  and result projection before adopting any of those Abilities. The open
+  Agent User issue 923 adds a participant proposal for distinct draft and
+  publishing authorship.
+- Released Agents API 0.25.1–0.28.0 is a compatibility candidate for future
+  connector and channel hosts. Writer-private projection, participation,
+  agent-token authority and trusted authorship require verification.
+- MCP Conformance v0.2.0 publishes the frozen 2026-07-28 requirement set.
+  Migrating an official test baseline is a verification candidate, separate
+  from the local verifier. Core MCP, Security Best Practices and A2A checks
+  showed no material protocol revision. MCP client support listings and
+  A2A partner documentation do not change AWG implementation contracts.
+- AISVS remains pinned to v1.01. Development PR 1275 applies skill re-approval
+  to changed content regardless of location, and PRs 1286/1287 clarify a
+  kill-switch's observed effect. These changes inform future deployments.
+  ACS 0.1.6 remains pinned to its existing commit and core/trace scope.
+  Unreleased ACS PR 839 (`3676a1cae260369268460ece764b809275ddd0b1`) adds notebook-result withholding under deny and
+  call-ID audit correlation on the Claude Code shim. Validate host behavior
+  for each output type before making an enforcement claim. OWASP's November
+  guide and NIST's October tenets retain their prior evidence classification.
+- The IPA December bulletin remains current. The new December 14 working-group
+  summary is deliberation for a future guidelines edition. AISI and PPC
+  sources add no confirmed control revision. Indexed METI materials still
+  identify guidelines 1.2 and the 2025 contract checklist, with direct
+  landing-page retrieval unavailable. The six cited arXiv version histories
+  show no new revision affecting this review.

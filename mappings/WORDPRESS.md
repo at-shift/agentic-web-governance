@@ -1,9 +1,9 @@
 # WordPress Mapping
 
 **Mapping version:** Draft 0.1  
-**Target baseline:** WordPress 7.1+; local tested stack: 7.2 / Adapter 0.7.3
+**Target baseline:** WordPress 7.1+; local tested stack: 7.2 / Adapter 0.7.4
 
-**Last reviewed:** 2026-12-13
+**Last reviewed:** 2026-12-20
 
 ## 1. Purpose
 
@@ -92,8 +92,8 @@ Application Password does not prove that a human made the decision outside the
 agent's authority. Approval still needs RFC 0003's independent verifier,
 action/principal binding and execution-time checks. These are conditional
 integration prerequisites, not new tests or an instruction to create a missing
-Agents API adapter. The local E2E baseline is WordPress 7.2 / official MCP Adapter 0.7.3,
-accepted December 13. Agents API is not installed.
+Agents API adapter. The local E2E baseline is WordPress 7.2 / official MCP Adapter 0.7.4,
+accepted December 20. Agents API is not installed.
 
 ### 2.2 Agents API 0.19/0.21 validation candidates
 
@@ -148,6 +148,23 @@ and PRs [615](https://github.com/Automattic/agents-api/pull/615),
 [625](https://github.com/Automattic/agents-api/pull/625), and
 [628](https://github.com/Automattic/agents-api/pull/628) are upstream evidence,
 not assertions run by AWG.
+
+### 2.4 Agents API 0.25.1–0.28 validation candidates
+
+[Published releases](https://github.com/Automattic/agents-api/releases) omit
+writer-private session metadata (0.25.1), rename messaging transports to
+connectors (0.26), add participation-scoped channels with opt-in table storage
+(0.27), and preserve stored details on bare re-records (0.27.1). Version 0.28
+replaces the recording capability with agent-token identity. An agent can
+operate on its own sessions in shared channels. Human access depends on a
+linked non-bot participant identity. Trusted author metadata is restricted to
+the authenticated agent's own session.
+
+A future host integration should check connector migration, participation and
+revocation, cross-agent ownership, author-claim filtering, writer-private field
+projection and bare re-record behavior. Record the token's binding to a trusted
+agent separately from the application's authorization and human review.
+The current AWG reference has no Agents API consumer or channel store to migrate.
 
 ## 3. Core mapping
 
@@ -220,7 +237,7 @@ registration-time callback wrapper and a second security-sensitive execution
 path. Compatibility can be reconsidered as a separate adapter if demonstrated
 deployment demand outweighs that cost.
 
-The tested official MCP Adapter 0.6.1, 0.7.0, 0.7.1, 0.7.2 and 0.7.3 paths delegate
+The tested official MCP Adapter 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.7.3 and 0.7.4 paths delegate
 Ability-backed tools to `WP_Ability::check_permissions()` and
 `WP_Ability::execute()`. The same
 governance boundary therefore covers its permission probe and execution
@@ -256,7 +273,7 @@ separate synthetic gate does not extend the shipped site-summary allowlist.
 The current sessionless revision still requires its version header; 0.7.2's
 older-client compatibility fix does not widen AWG's protocol baseline.
 
-Released Adapter 0.7.3 is the current tested baseline with WordPress 7.2.
+Released Adapter 0.7.3 was the December 13 baseline with WordPress 7.2.
 It includes [PR 413](https://github.com/WordPress/mcp-adapter/pull/413)'s
 per-message STDIO runtime-cache flush where `flush_runtime` is supported;
 unsupported backends are untouched. It does not flush a whole persistent cache.
@@ -268,6 +285,16 @@ null falls back) and reindexes resource contents into a JSON array. Core's own
 `open_world` declaration is 7.3 development; do not infer its availability in
 7.2 from the Adapter release. The reference adds no annotation or resource
 consumer, and hints never grant execution or external-transmission authority.
+
+Released [Adapter 0.7.4](https://github.com/WordPress/mcp-adapter/releases/tag/v0.7.4)
+is the current HTTP test baseline with Core 7.2. Thrown callbacks receive a
+generic client error with original detail reserved for the configured server
+error handler. A deliberately returned WP_Error can still carry a public
+message and must be suitable for the recipient. The test fixture verifies wire
+redaction and the persistence of a synthetic effect after an error. Reconcile
+the effect before attempting a retry. Prompt, resource and log behavior remain
+separate validation paths. Two deprecated protocol-version helpers are unused
+by AWG. The current sessionless header contract still applies.
 
 ### 4.2 WordPress 7.2 validation candidate
 
