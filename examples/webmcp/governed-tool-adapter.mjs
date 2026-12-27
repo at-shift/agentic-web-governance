@@ -71,7 +71,7 @@ function abortReason(signal) {
 
 function throwIfAborted(signal) {
   if (signal?.aborted) {
-    throw abortReason(signal);
+    throw new DOMException("WebMCP invocation aborted.", "AbortError");
   }
 }
 
@@ -90,13 +90,13 @@ function cloneInput(inputObject) {
   }
 }
 
-function normalizeAnnotations(annotations = {}) {
-  return {
-    readOnlyHint: annotations.readOnlyHint === true,
-    untrustedContentHint: annotations.untrustedContentHint === true,
-    consequentialHint: annotations.consequentialHint === true,
-    debugging: annotations.debugging === true,
-  };
+function toolAnnotations({
+  effectHint = "unknown",
+  outputTrustHint = "unknown",
+  audienceHint = "unknown",
+} = {}) {
+  // A missing declaration provides no information about effect, trust or audience.
+  return { effectHint, outputTrustHint, audienceHint };
 }
 
 export async function registerGovernedWebMcpTool({
@@ -147,6 +147,68 @@ export async function registerGovernedWebMcpTool({
     );
   }
 
+  async function executeGovernedTool(inputObject, options) {
+    const invocationSignal = options.signal;
+    throwIfAborted(invocationSignal);
+
+    const input = cloneInput(inputObject);
+    if (!input) {
+      return applicationOutcome("denied", {
+        reason_codes: ["INPUT_INVALID"],
+      });
+    }
+
+    const context = Object.freeze({
+      protocol: "webmcp",
+      owner_origin: ownerOrigin,
+      tool_name: name,
+    });
+    const validation = await validateInput(structuredClone(input), context);
+    if (validation !== true) {
+      return applicationOutcome("denied", {
+        reason_codes: Array.isArray(validation)
+          ? validation
+          : ["INPUT_INVALID"],
+      });
+    }
+
+    // Origin is derived from the owning Document and is never accepted from
+    // tool input. This prevents an agent from choosing its own provenance.
+    const action = await buildAction({
+      input: structuredClone(input),
+      context,
+      signal: invocationSignal,
+    });
+    throwIfAborted(invocationSignal);
+
+    const proposal = await kernel.propose(action);
+    if (proposal?.status === "denied") {
+      return applicationOutcome("denied", proposal);
+    }
+    if (proposal?.status === "pending_approval") {
+      // The agent receives the application approval state as a result.
+      return applicationOutcome("approval_required", proposal);
+    }
+    if (proposal?.status !== "ready") {
+      return applicationOutcome("outcome_uncertain", proposal);
+    }
+
+    throwIfAborted(invocationSignal);
+    // After execute() is dispatched, cancellation does not prove that no
+    // effect occurred. Let the kernel finish recording its authoritative
+    // result; the user agent may independently discard this callback result.
+    const execution = await kernel.execute(proposal.proposal_id);
+    if (execution?.status === "executed") {
+      return applicationOutcome("succeeded", execution, {
+        result: execution.result,
+      });
+    }
+    if (execution?.status === "denied") {
+      return applicationOutcome("denied", execution);
+    }
+    return applicationOutcome("outcome_uncertain", execution);
+  }
+
   const tool = {
     name,
     // ToolManager requires both schemas when publishing model-facing metadata.
@@ -156,75 +218,22 @@ export async function registerGovernedWebMcpTool({
       description,
       inputSchema: structuredClone(inputSchema),
       outputSchema: structuredClone(outputSchema),
-      annotations: normalizeAnnotations(annotations),
+      annotations: toolAnnotations(annotations),
     },
-    execute: async (inputObject = {}, options = {}) => {
-      const invocationSignal = options.signal;
-      throwIfAborted(invocationSignal);
-
-      const input = cloneInput(inputObject);
-      if (!input) {
-        return applicationOutcome("denied", {
-          reason_codes: ["INPUT_INVALID"],
-        });
+    async execute(inputObject = {}, options = {}) {
+      try {
+        return await executeGovernedTool(inputObject, options);
+      } catch {
+        // ToolExecutionError can expose callback rejection detail. Keep host
+        // failures generic and leave outcome reconciliation to the caller.
+        throwIfAborted(options.signal);
+        throw new DOMException("WebMCP tool callback failed.", "OperationError");
       }
-
-      const context = Object.freeze({
-        protocol: "webmcp",
-        owner_origin: ownerOrigin,
-        tool_name: name,
-      });
-      const validation = await validateInput(structuredClone(input), context);
-      if (validation !== true) {
-        return applicationOutcome("denied", {
-          reason_codes: Array.isArray(validation)
-            ? validation
-            : ["INPUT_INVALID"],
-        });
-      }
-
-      // Origin is derived from the owning Document and is never accepted from
-      // tool input. This prevents an agent from choosing its own provenance.
-      const action = await buildAction({
-        input: structuredClone(input),
-        context,
-        signal: invocationSignal,
-      });
-      throwIfAborted(invocationSignal);
-
-      const proposal = await kernel.propose(action);
-      if (proposal?.status === "denied") {
-        return applicationOutcome("denied", proposal);
-      }
-      if (proposal?.status === "pending_approval") {
-        // Protocol completion is not human approval. Return a durable
-        // application outcome instead of rejecting and being flattened into
-        // WebMCP's platform-level OperationError.
-        return applicationOutcome("approval_required", proposal);
-      }
-      if (proposal?.status !== "ready") {
-        return applicationOutcome("outcome_uncertain", proposal);
-      }
-
-      throwIfAborted(invocationSignal);
-      // After execute() is dispatched, cancellation does not prove that no
-      // effect occurred. Let the kernel finish recording its authoritative
-      // result; the user agent may independently discard this callback result.
-      const execution = await kernel.execute(proposal.proposal_id);
-      if (execution?.status === "executed") {
-        return applicationOutcome("succeeded", execution, {
-          result: execution.result,
-        });
-      }
-      if (execution?.status === "denied") {
-        return applicationOutcome("denied", execution);
-      }
-      return applicationOutcome("outcome_uncertain", execution);
     },
   };
 
-  // Omitting exposedTo deliberately keeps the reference adapter same-origin.
-  // Cross-origin exposure needs a separate, explicit application policy.
+  // Empty origin defaults keep document exposure and ancestor composition
+  // same-origin. The draft passes the abort signal in the second argument.
   await toolManager.registerTool(tool, {
     signal: registrationController.signal,
   });

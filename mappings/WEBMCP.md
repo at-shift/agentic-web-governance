@@ -1,8 +1,8 @@
 # WebMCP Mapping
 
 **Mapping version:** Draft 0.1  
-**Upstream snapshot:** 2026-12-18 Draft Community Group Report, repository reviewed 2026-12-20  
-**Last reviewed:** 2026-12-20
+**Upstream snapshot:** 2026-12-24 Draft Community Group Report, repository reviewed 2026-12-27  
+**Last reviewed:** 2026-12-27
 
 ## 1. Purpose
 
@@ -18,13 +18,11 @@ does not overload [`MCP.md`](MCP.md).
 
 ## 2. Upstream boundary
 
-The current upstream Draft Community Group Report includes an imperative
-browser API for registering and invoking tools, tool activation and
-cancellation events, `consequentialHint` and `debugging` annotations, and the
-provider document's origin in observed tool collections. These contracts remain
-owned by WebMCP. The format in which a browser agent receives observations is
-implementation-defined, so this mapping does not assume every agent-facing
-tool description carries origin.
+The December 24 Draft Community Group Report defines `ToolManager`
+registration, `ToolSource` discovery, `Tool.execute()` and enum annotations.
+The format in which a browser agent receives observations remains
+implementation-defined. A provider origin supplied by the browser is
+provenance for a tool and must be bound to the actual invocation.
 
 The declarative API was removed from the specification on 2026-10-08 and
 remains under exploration in a separate explainer. AWG therefore has no current
@@ -38,11 +36,13 @@ the governance kernel, and returns expected denial or approval states as
 application results. Its deterministic tests exercise the adapter contract;
 they are not evidence that a particular browser ships WebMCP.
 
-Merged PRs 380 and 382 associate each `ModelContext` with its owning Document
-and clarify `getTools()` discovery across exposed active documents in the same
-traversable, not only descendants. Host scope checks still apply. The reference
-registers on the supplied document and implements no discovery wrapper; native
-document-lifecycle and discovery tests remain compatibility candidates.
+Merged [PR 435](https://github.com/webmachinelearning/webmcp/pull/435)
+replaces `Document.modelContext`, `getTools()` and `toolchange` with
+`ToolSource`. Its sorted tool list follows the target WindowProxy across
+active-document changes. Treat each discovered Tool as a registration-bound
+handle. A previously captured origin or tool list cannot authorize a later
+document or a replacement registration. The AWG helper registers on the
+supplied owning document. The example does not consume discovery.
 
 The caller invokes a discovered `Tool` handle via `Tool.execute()` with a
 JavaScript input object. The browser rejects non-object values and
@@ -88,22 +88,20 @@ existing boundaries here, not a new browser guarantee. The linked Chrome
 guides offer defense-in-depth advice; their suggested character budgets are
 not adopted WebMCP limits or new AWG requirements.
 
-Merged PR 326 documents the host's cross-origin frame boundary: applicable
-`tools` Permissions Policy plus provider `exposedTo` and consumer `fromOrigins`
-opt-in. Browser exposure is not application authority or consent to move data
-between origins. The reference deliberately omits `exposedTo`, including when
-an unsupported exposure option is supplied to its registration helper. Its
-contract test verifies this omission, not real-browser cross-origin behavior.
+Merged PRs [433](https://github.com/webmachinelearning/webmcp/pull/433) and
+[439](https://github.com/webmachinelearning/webmcp/pull/439) specify two
+separate exposure controls. The provider's `exposedToOrigins` gates
+cross-origin page access. Browser-agent exposure depends on the document's
+`tool-composition` Permissions Policy and its tool's
+`composedUnderAncestorOrigins`. The latter defaults to same-origin ancestors.
+AWG omits both options. Neither exposure control grants application authority
+or authorizes disclosure.
 
-Adopted PR 373 adds `waitForToolsUntil(promise)` and per-document readiness
-signals for asynchronous tool updates. Fulfilment, rejection, or an
-implementation-defined timeout releases each call; the readiness
-bit does not establish successful registration, application authority, approval,
-or completion. It does not make `getTools()` await readiness and changing the
-bit alone does not guarantee a new observation or coalesced `toolchange` event.
-The initial document lifecycle and event coalescing remain upstream questions.
-Chrome's November 26 guide documents Chrome 160 and a 10-second escape, not a
-portable timeout or an AWG-tested browser guarantee.
+PR 373 introduces `waitForToolsUntil()` for asynchronous tool readiness.
+PR 400 tracks each registered wait independently through resolution, rejection
+or timeout. Readiness is distinct from registration success, permission,
+approval and outcome. Chrome documentation's ten-second example is
+implementation-specific. PR 440 proposes `ToolSource.ready`.
 
 The existing helper registers one tool and awaits host registration; it does
 not manage asynchronous tool-set bootstrap or discovery. No readiness wrapper
@@ -111,45 +109,34 @@ is needed for that path. A future asynchronous bootstrap must feature-detect
 the optional method, handle registration failure separately, and keep execution
 checks effective through rejected, timed-out and changing tool-set states.
 
-WPT `74d6562a2881` tests whitespace-only description rejection, while PR 393 is
-still open and the adopted draft rejects only an empty description. This is
-source drift to account for in native testing, not a new AWG rule. Issue 389
-separately proposes descendant-frame opt-in to browser-agent exposure; the
-existing page-to-page `exposedTo` boundary does not prove that unadopted rule.
+Merged [PR 407](https://github.com/webmachinelearning/webmcp/pull/407)
+replaces Boolean annotations with `effectHint`, `outputTrustHint` and
+`audienceHint`. Each defaults to `"unknown"`. [PR 438](https://github.com/webmachinelearning/webmcp/pull/438)
+removes activation and cancellation events. Observe execution outcomes at the
+application boundary and use the callback signal to check interruption.
 
-Merged PR 400 gives each readiness call its own count and once-only release,
-including repeated calls with the same Promise. Test duplicate-promise calls
-with overlapping timeouts and settlement after timeout; one completion must
-not release another call or decrement twice. PR 404 defaults `exposedTo` to
-`[]`, explicitly exposing only to same-origin documents. The helper already
-omits exposure options, so no implementation change or fallback is needed.
+PRs [423](https://github.com/webmachinelearning/webmcp/pull/423),
+[424](https://github.com/webmachinelearning/webmcp/pull/424) and
+[426](https://github.com/webmachinelearning/webmcp/pull/426) update execution.
+Model-facing results are serialized and parsed back into JSON values, with
+`undefined` becoming `null`. Tools with no model-facing metadata use structured
+serialization. Callback rejections can carry a `ToolExecutionError` message
+and serializable cause. AWG emits fixed public errors for unexpected throw or
+abort. Anticipated denials and pending approval are application results.
+PR 429 discards the tool's response if serialization makes its document
+inactive. A failure, abort or missing response after dispatch requires outcome
+reconciliation before replay. PR 431 proposes spelling out this uncertainty.
 
-PR 375 introduced the separate generic tool-calling explainer. The December 18
-Draft Community Group Report now adopts registration and readiness on the
-window's `ToolManager` (PRs [416](https://github.com/webmachinelearning/webmcp/pull/416)
-and [417](https://github.com/webmachinelearning/webmcp/pull/417)), and moves
-caller execution to `Tool.execute()` (PR [420](https://github.com/webmachinelearning/webmcp/pull/420)).
-Discovery and `toolchange` stay on `document.modelContext` in this snapshot.
-The existing Permissions Policy and provider/consumer exposure boundaries
-still apply. The reference migrates only registration and uses the owning
-window to preserve document provenance. Its Node tests use a fake ToolManager.
-
-Adopted PR 410's object-valued JSON serialization rules still apply to schema
-and invocation arguments. `Tool.execute()` currently resolves to a serialized
-JSON string. PR 426 proposes returning a JSON value, and PRs 423/424 propose
-changes to error and transport types. The current helper has no caller-side
-decoder. If a caller is added, distinguish pre-dispatch rejection from uncertain
-post-dispatch failure and reconcile state before retry.
-
-For native validation, record the browser build, feature flags, platform and WPT
-revision. WPT `6690841bf18d` adds a tentative root `type: "object"` schema check
-ahead of the current Draft Report's registration algorithm.
-`65ff08ea63e4` exercises `Tool.execute()`. `6de0a0060b6a`, `3768f11ee4ec`
-and `6b199f22bf68` cover ToolSource and observer/document changes. Review their
-implementation status separately from draft `ModelContext` discovery. The suite
-was reviewed at source level. The Chrome imperative guide still describes the
-previous API, and issue 422 is a vendor report of manual read-only WooCommerce
-tool tests in Opera AI, with the exact browser/IDL compatibility unverified here.
+Native implementation candidates are both origin defaults, the separate
+composition boundary, stale handles across navigation, ToolSource updates,
+abort/unregister behavior, enum hints, and result/error delivery. The source
+review pins WPT `d0cc8e5c02d7a153dbb9e037553fa832c5cf5942`. WPT moves registration
+options to the first argument in `38815ba225aa`, whereas the Draft Report has
+`ToolManagerRegisterToolOptions` in the second. Issue 392 remains open.
+Issue 441 reports that discrepancy and older IDL in WPT. The same author
+reports 82 of 83 files passing on Diting at a separate revision, under its own
+test setup. Chrome's November 26 guide still describes the previous API.
+Record the native browser build, flags and test selection before judging a pass.
 
 ## 3. Actors and authority
 
@@ -181,10 +168,11 @@ authority granted to the agent or host.
 | Tool invocation | Governed action proposal | Normalize before policy evaluation |
 | Tool input schema | Protocol validation input | Application/server validation remains authoritative |
 | Tool annotations | Untrusted capability metadata | Hints may restrict treatment but never grant permission or approval |
-| `consequentialHint` | Risk-classification signal | `false`, absent, or stale metadata cannot suppress required controls |
-| `debugging` | Developer-tooling classification hint | Does not grant developer authority or lower policy, approval, or evidence requirements |
+| `effectHint` | Effect classification signal | Derive required controls from the actual application action |
+| `outputTrustHint` | Output provenance hint | Retain validation and treat source content according to application policy |
+| `audienceHint` | Intended audience | Developer presentation confers no additional authority |
 | Observed tool origin | Provider provenance | Bind it to tool identity; origin alone grants no permission or application authority |
-| `toolactivated` / `toolcancel` events | Lifecycle-observation signals | Correlate execution state; neither event proves a terminal outcome, rollback, or human decision |
+| Callback abort signal | Interruption input | Propagate cancellation and reconcile any dispatched effect |
 | Browser or agent identity | Client or agent context | Do not substitute it for the application principal |
 | Visible or headless execution mode | Execution context | Does not establish human presence, approval, or additional authority |
 | Tool result or error | Protocol result mapping | Do not leak policy, credentials, or sensitive application internals |
@@ -279,12 +267,10 @@ or server MUST validate all security-relevant inputs and resource identifiers
 again before execution. Validation success does not imply authorization,
 delegation, safe data handling, or approval.
 
-The WebMCP specification now documents `Permissions-Policy: tools=()` as a
-browser-enforced mitigation that disables WebMCP for a document and its
-descendants before page script runs. Sites that do not intend to expose WebMCP
-SHOULD use this control to reduce attack surface. An enabled `tools` feature is
-availability only: it MUST NOT be interpreted as application authorization,
-delegation, approval, or permission for every script in the document.
+`Permissions-Policy: tool-composition=()` suppresses exposure to the browser
+agent in the protected document. Direct registration, discovery and script
+invocation use separate secure-context and origin controls. Enforce access
+at the application action boundary for both routes.
 
 WebMCP pull request 289 proposed more specific registration and invocation
 validation behavior but was closed without merge. An adapter MUST NOT depend
@@ -395,8 +381,7 @@ interoperability and threat-model input, not a new authority primitive. The same
 authorization, policy, approval, validation, and evidence boundaries apply to
 interactive and headless WebMCP execution.
 
-`consequentialHint` and `debugging` may improve classification and user
-experience, but they are hints rather than authorization assertions. Issue 288
+The draft enum hints provide classification and presentation information. Issue 288
 is treated as evidence for a realistic design hypothesis: at least one observed
 agent host could both
 invoke a proposal tool and automate its page review control. It is not treated
@@ -412,13 +397,9 @@ document unloading still apply. This mapping keeps registration and execution
 lifetime separate and requires outcome reconciliation before consequential
 retries.
 
-The reviewed draft's observed tool collection carries the provider document's
-origin. This mapping adopts origin as provenance while remaining independent of
-the implementation-defined format used to expose observations to an agent.
-The same draft adds activation and cancellation event interfaces, a `debugging`
-annotation, and explicit Permissions Policy mitigation guidance. AWG adopts
-these as observability, classification, and attack-surface controls, not as new
-authority or proof of a terminal outcome.
+Earlier drafts introduced activation and cancellation events and Boolean hints.
+The December 24 draft uses callback abort and enum hints. Authoritative action
+state remains with the application.
 Issue 306 was closed as a duplicate of issue 255. The primary issue's
 tool-collection and progressive-disclosure design remains open and may improve
 least-exposure discovery, but collections do not confer authority.
@@ -487,21 +468,16 @@ A WebMCP adapter should test at least:
 - select WPT cases against the adopted specification and record tests ahead of
   it (such as whitespace-description rejection), instead of emulating them;
 
-- optional output-schema omission, isolated copies of supplied declarations,
+- default output schema, isolated copies of supplied declarations,
   propagation of host rejection, and schemas covering denial, approval pending,
   uncertain outcome, and success without changing governance dispatch;
-- the same-origin reference does not forward a caller-supplied cross-origin
-  exposure option to the host;
-- host registration rejection, including `InvalidStateError` and
-  `NotAllowedError`, propagates without a fallback tool registry;
-- cancellation received while proposal evaluation is pending prevents later
-  execution dispatch;
-- an application denial remains a denial despite permissive tool metadata;
-- absent or false `consequentialHint` does not bypass policy classification;
-- `debugging: true` does not grant developer authority, bypass approval, or
-  reduce evidence requirements;
-- `Permissions-Policy: tools=()` prevents WebMCP use in the protected document
-  tree, while enabling the feature grants no application authority;
+- registration supplies the signal as the second argument and preserves
+  both same-origin defaults despite caller-supplied exposure options;
+- host registration errors propagate;
+- cancellation during proposal evaluation prevents later execution dispatch;
+- unexpected callback rejections carry fixed messages and omit original causes;
+- a failure after a recorded effect does not trigger another call;
+- enum hints and the composition policy do not widen application authority;
 - same-named tools from different trusted provider origins remain distinct;
 - missing, caller-asserted, or ambiguous origin cannot inherit policy,
   delegation, classification, or approval from a known provider;

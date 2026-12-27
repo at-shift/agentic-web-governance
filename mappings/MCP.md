@@ -173,6 +173,12 @@ When used for governance approval:
 The client must not be trusted to preserve the proposal unchanged without
 server-side request binding.
 
+The December 25 clarification keeps the original `Mcp-Method` and
+`Mcp-Name` on an MRTR retry. Use the request body's `inputResponses` or
+`requestState` to distinguish it. An approval-only empty form has an empty
+accepted content object, so the application still needs its independent
+approval evidence. [MCP PR 3688](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3688).
+
 ## 7. Statelessness and replay
 
 The 2026-07-28 protocol core is stateless at the transport level. Governance

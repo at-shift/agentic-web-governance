@@ -1,7 +1,7 @@
 # OWASP AISVS 1.01 Test Evidence Map
 
 **Status:** Review aid; no AISVS conformance claim  
-**Last reviewed:** 2026-12-20  
+**Last reviewed:** 2026-12-27  
 **Initial AWG code/test snapshot:** `494f2edc841ed920299c1bb5694f3c14e9a51e49`  
 **Additive review:** 2026-12-13, native 7.2 E2E changes based on `ba3cdba`  
 **AISVS source:** tag `v1.01`, commit `3ae3af45c363467b8ad823ef79219236e67ca22f`
@@ -290,6 +290,19 @@ registration, discovery and invocation still need a browser run pinned to
 its build, flags and matching WPT revision. For any future skill loader or
 runtime stop control, track AISVS 1.02-dev's location-independent skill
 re-approval and actual shutdown verification separately from the v1.01 matrix.
+
+December 27 review adds provider-side WebMCP evidence. The fake ToolManager
+checks the draft's registration argument placement, enum annotations and
+omitted exposure options. A callback throws after recording a synthetic
+effect and exposes only fixed error detail (N2/N5). This exercises caller-facing
+sanitization, not browser delivery, durable reconciliation or audit retention.
+N6 now includes draft/WPT option-placement drift, separate document and
+browser-agent exposure, ToolSource navigation and ToolExecutionError delivery.
+N4 includes the released MCP clarification that a relative schema reference
+can resolve to a network URI, and that MRTR routing headers do not identify
+retries. Official server coverage still needs the pinned 2026-07-28
+requirements and a recorded test environment. All v1.01 matrix evidence
+states remain unchanged.
 
 ### 6.2 Integration prerequisites before widening capability
 

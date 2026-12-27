@@ -1,6 +1,6 @@
 # References and Evidence Map
 
-**Last reviewed:** 2026-12-20
+**Last reviewed:** 2026-12-27
 
 ## 1. Evidence levels
 
@@ -375,6 +375,16 @@ issuer-bound client assertions; AWG's Application Password E2E does not test
 those OAuth roles. PR 3552 removes deprecated features from current overview
 examples. No schema-shape or authentication implementation migration is claimed.
 
+[MCP PR 3688](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3688)
+clarifies the 2026-07-28 release: a relative schema reference resolving to
+a network URI is covered by the no-automatic-fetch rule. MRTR retries keep
+the original routing header values and are distinguished in the body. An
+accepted empty approval form carries empty content. These clarifications add
+native validation candidates and do not substitute transport acceptance for an
+AWG approval record. [PR 3687](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3687)
+changes fractional-number/null generation and result-shape guidance in the next
+draft. Its edit to the released schema removes an outdated description.
+
 The official test runner [v0.2.0](https://github.com/modelcontextprotocol/conformance/releases/tag/v0.2.0)
 is published at `42652fa94e5797dab97380c765564ecb2d4ccbbe`.
 Its default revision is 2026-07-28 and its [frozen requirements manifest](https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/requirements/2026-07-28.yaml)
@@ -387,8 +397,8 @@ or pass was recorded.
 
 ### WebMCP [B]
 
-- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-12-18 snapshot
-- [WebMCP draft source reviewed December 20](https://github.com/webmachinelearning/webmcp/tree/66f20ac5360da4c46764437823fc7b7552aba109)
+- [WebMCP Draft Community Group Report](https://webmachinelearning.github.io/webmcp/), 2026-12-24 snapshot
+- [WebMCP draft source reviewed December 27](https://github.com/webmachinelearning/webmcp/tree/33c77fa7c2a20c1fec95dfae0eb287041d5b7980)
 - [WebMCP repository](https://github.com/webmachinelearning/webmcp)
 - [Browser and Agent Implementation Status](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)
 - [Web Platform Tests: WebMCP source](https://github.com/web-platform-tests/wpt/tree/master/webmcp)
@@ -652,18 +662,29 @@ and [`bf8f48515db4`](https://github.com/web-platform-tests/wpt/commit/bf8f48515d
 cover Tool.source lifetime and inactive/BFCache discovery. These sources were
 reviewed, not executed; record the selected revision and browser/flags for a
 native test. PR 409's undefined-result handling and PR 413's Skills explainer
-remain open, alongside 393/407/408. Issue 415 is an agent-side discovery report,
+were still open at the December 13 review. Issue 415 is an agent-side discovery report,
 not a normative move to navigator. PR 412's Opera status entry is an upstream
 implementation listing, not AWG interoperability evidence.
 
 The [December 18 draft](https://webmachinelearning.github.io/webmcp/) adopts
 `window.toolManager` registration/readiness and model-facing metadata grouping
 (PRs 416/417), and moves consumer invocation to `Tool.execute()` (PR 420).
-`document.modelContext.getTools()` remains the draft discovery interface and
-the result still resolves to a serialized JSON string. AWG migrates its
+`document.modelContext.getTools()` remained the discovery interface in that
+snapshot and the result resolved to a serialized JSON string. AWG migrated its
 registration helper and uses the owning document's window. This keeps its
 same-origin registration default and structured application outcome. Node
 contract tests passed with a fake host. [Upstream and WPT boundaries](mappings/WEBMCP.md#2-upstream-boundary).
+
+The December 24 draft adopts `ToolSource` discovery, JSON-value results
+for model-facing tools, structured serialization for tools without model
+metadata, and `ToolExecutionError` for callback rejection. It replaces Boolean
+annotations with enum hints, removes activation/cancel events, and introduces
+`tool-composition` and the separate document/ancestor origin options. Opting out
+of browser-agent composition does not disable script APIs.
+The provider implementation migrates its annotations and sanitizes unexpected
+callback exceptions. Its two-argument registration follows the draft rather
+than the first-argument options in the matching Chromium-derived WPT cases.
+[Adoption details and native candidates](mappings/WEBMCP.md#2-upstream-boundary).
 
 ### A2A Protocol [B]
 
@@ -1279,3 +1300,47 @@ release or contract; do not turn every upstream edit into an AWG requirement.
   identify guidelines 1.2 and the 2025 contract checklist, with direct
   landing-page retrieval unavailable. The six cited arXiv version histories
   show no new revision affecting this review.
+
+
+### Review window: 2026-12-20 to 2026-12-27
+
+- The December 24 WebMCP draft adopts enum hints (407), ToolSource (435),
+  JSON and structured execution results (426/424), ToolExecutionError (423),
+  response invalidation after detachment (429), composition policy (433/439),
+  and event removal (438). It adds soft field-length guidance (386).
+  AWG now uses enum annotations and fixed rejection details. The 19 Node
+  cases cover the provider contract. Native compatibility remains a candidate
+  because WPT `d0cc8e5c02d7a153dbb9e037553fa832c5cf5942` and the draft differ on
+  option placement. Issues 392, 431, 440 and 441 remain open. Issue 430's
+  site census uses a permissive stub, and issue 441's Diting result is
+  author-reported. Neither gives AWG native evidence.
+- WordPress remains 7.2 and Adapter remains 0.7.4. Adapter trunk changes
+  concern tooling, npm dependencies and issue templates. Core development
+  [198cfa1ddbf8](https://github.com/WordPress/wordpress-develop/commit/198cfa1ddbf8ebedaaadd77625efd7fd08b3d13d)
+  moves the content-write author from an integer to an object with `id`.
+  Canonical input and write authorization need verification if those future
+  abilities are integrated. Agent User issue 923 remains open.
+- Published Agents API v0.29.0–v0.67.0 advances A2A compatibility, the PHP
+  minimum, channel authorization and approval storage. Default conversation
+  persistence, delegated approval, and scheduler recovery deserve the
+  [conditional checks](mappings/WORDPRESS.md#25-agents-api-029067-validation-candidates).
+  No Agents API integration is present in this reference.
+- MCP 2026-07-28 documentation clarifies relative network schema references,
+  MRTR routing and empty forms (PR 3688). Changes to fractional-number/null
+  validation and result schema wording in PR 3687 belong to the next draft.
+  Official Conformance v0.2.0 remains the selected runner candidate.
+  A2A has no new main commits in the window.
+- AISVS v1.01 remains selected. The 1.02-dev glossary clarifies
+  `allowed-tools` (PR 1288), and the research workflow update supplies no
+  verification evidence. ACS stays on published v0.1.6, commit
+  `8eae5e395a30fae5ea106406bab9d16c9306b276`, spec 0.1.0 core/trace scope.
+  ACS development adds host-specific Cursor read hooks and an OpenClaw
+  adapter. These require host testing and are separate from the pinned
+  release. The OWASP V2 guide and NIST October design tenets remain
+  guidance and proposed tenets, respectively.
+- Japan sources show no new version changing the profile in this window.
+  The IPA bulletin still lists the December 11 issue and the guideline
+  group still lists the December 14 update. Direct METI landing access
+  remains unavailable here. Indexed official materials retain the 1.2
+  guidelines and the 2025 checklist. The reviewed research versions
+  supply no additional changes to the AWG implementation.

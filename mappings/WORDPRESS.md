@@ -3,7 +3,7 @@
 **Mapping version:** Draft 0.1  
 **Target baseline:** WordPress 7.1+; local tested stack: 7.2 / Adapter 0.7.4
 
-**Last reviewed:** 2026-12-20
+**Last reviewed:** 2026-12-27
 
 ## 1. Purpose
 
@@ -165,6 +165,31 @@ revocation, cross-agent ownership, author-claim filtering, writer-private field
 projection and bare re-record behavior. Record the token's binding to a trusted
 agent separately from the application's authorization and human review.
 The current AWG reference has no Agents API consumer or channel store to migrate.
+
+### 2.5 Agents API 0.29–0.67 validation candidates
+
+[Published releases through 0.67.0](https://github.com/Automattic/agents-api/blob/v0.67.0/CHANGELOG.md)
+change the host contract in several places:
+
+- 0.30 extends agent-scoped passwords to Agents API ability routes. Subsequent
+  releases add participant and per-agent response policies, including reply hop
+  limits. Verify the authenticated route, per-session scope and participant
+  revocation. The 0.46 A2A 1.0 wire and Agent Card replace the prior 0.3 contract.
+  Version 0.50 raises the PHP minimum to 8.3.
+- 0.55 adds built-in access and pending-action stores and a resolver.
+  0.58 adds import, post-save events and a resolver policy hook. Verify
+  independent authorization, self-decision refusal and imported action
+  provenance. Versions 0.66 and 0.67 link actions to a conversation and
+  record decisions there. A transcript entry is context for an action and
+  the authoritative approval and outcome still require verification.
+- 0.62 defaults to table-backed storage on sites with a registered agent
+  when a host store or explicit override does not take precedence. Review
+  opt-out behavior, retention and access before relying on this changed
+  default. 0.65 recovers scheduler claims after a process dies. Check the
+  original effect before replaying a reclaimed action.
+
+AWG has no installed Agents API consumer. The current WordPress 7.2 and MCP
+Adapter 0.7.4 local acceptance continues to apply to its documented HTTP scope.
 
 ## 3. Core mapping
 

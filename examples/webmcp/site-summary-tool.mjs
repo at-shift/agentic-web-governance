@@ -80,9 +80,9 @@ export async function registerSiteSummaryTool({
       additionalProperties: false,
     },
     annotations: {
-      readOnlyHint: true,
-      untrustedContentHint: false,
-      consequentialHint: false,
+      // The business operation reads, but kernel ports can update governance
+      // state. Leave the effect hint at the draft's unknown default.
+      audienceHint: "user",
     },
     outputSchema,
     validateInput(input) {

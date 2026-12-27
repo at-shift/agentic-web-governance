@@ -1,37 +1,42 @@
 # WebMCP Reference Adapter
 
 **Status:** Experimental, read-only reference implementation  
-**Upstream:** WebMCP Draft Community Group Report, 18 December 2026  
+**Upstream:** WebMCP Draft Community Group Report, 24 December 2026  
 **API:** Imperative `window.toolManager.registerTool()`
 
 This directory demonstrates a narrow WebMCP protocol adapter around the AWG
 governance kernel. It is not a browser polyfill and does not claim that every
 browser implements WebMCP.
 
-The December 18 draft places registration and readiness on the owning
-window's `toolManager`. This helper uses `document.defaultView.toolManager`
-so an embedded document uses its own registration context. It registers a
-model-facing tool whose description, annotations and both schema objects
-live in `naturalLanguageProperties`. The optional caller-supplied output
-schema is cloned. When omitted, AWG declares `{ type: "object" }` for the
-whole outcome, including denial, approval required and uncertain outcome.
-A narrower schema must cover those outcomes as well as success.
+The December 24 draft registers tools through the owning window's
+`toolManager`. This helper uses `document.defaultView.toolManager`.
+Description, both schemas and enum annotations live in
+`naturalLanguageProperties`. The site-summary tool declares
+`audienceHint: "user"`. The business operation reads data and the kernel can
+update governance state, so the example leaves `effectHint` at `"unknown"`.
+Other unspecified hints also default to `"unknown"`. The optional output schema is cloned, with an
+object schema as the default for the complete AWG outcome.
 
-The browser owns registration checks, schema serialization and tool
-visibility. The helper leaves `exposedTo` at the same-origin default and
-propagates registration errors. The registration signal removes the tool
-from future discovery. Once the kernel dispatches an effect, cancellation
-leaves its final outcome to application evidence and reconciliation.
+Registration passes the abort signal in the second argument of
+`registerTool()`, as specified in the December 24 Draft Report. The draft
+fields `exposedToOrigins` and `composedUnderAncestorOrigins` are omitted, so
+both stay at their same-origin defaults. The former controls visibility to
+other documents. The latter works with the `tool-composition` Permissions
+Policy to control browser-agent exposure within a frame tree. The registration
+signal removes the tool from future discovery.
 
-The draft keeps discovery on `document.modelContext.getTools()` and moves
-consumer invocation to the discovered `Tool.execute()` handle. Both belong
-to the browser or consuming agent. The AWG example supplies a registered
-callback, derives provenance from its document and returns a structured
-application result. The draft currently JSON-serializes that result to a
-string for the caller. Native execution, discovery, WPT and browser version
-compatibility remain verification candidates. Chrome's November 26 guide
-describes the preceding registration API. See the
-[dated compatibility notes](../../mappings/WEBMCP.md#2-upstream-boundary).
+Browsers expose discovered tools through `ToolSource`. `Tool.execute()`
+delivers the parsed JSON value for model-facing tools. The browser can wrap
+a rejected callback in `ToolExecutionError`, including its message and cause.
+The AWG callback uses fixed public error text for unexpected exceptions and
+cancellation. Expected denials and approval requests remain application
+results. After dispatch, the caller must reconcile state before retrying.
+
+The Node tests exercise registration and callback behavior with a fake
+ToolManager. Native checks should record the browser build and flags and
+account for WPT's first-argument registration options, which differ from
+the current Draft Report's two-argument signature.
+[Compatibility details](../../mappings/WEBMCP.md#2-upstream-boundary).
 
 ## Integration
 
@@ -62,7 +67,7 @@ principal.
 The example exposes one read-only `site/summary:read` action. Adding write tools
 requires durable proposal storage, an independent human-authorization adapter,
 idempotency or replay protection, execution-time reconstruction, and minimized
-evidence. A WebMCP annotation such as `consequentialHint` is classification
+evidence. A WebMCP annotation such as `effectHint` is classification
 metadata and does not replace those controls.
 
 Run the adapter contract tests with:

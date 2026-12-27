@@ -60,7 +60,7 @@ async function register(documentObject, kernel, overrides = {}) {
     kernel,
     name: "reference_tool",
     description: "Exercises the WebMCP governance boundary.",
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: "none" },
     validateInput: () => true,
     buildAction: ({ input, context }) => ({ input, context }),
     ...overrides,
@@ -92,15 +92,22 @@ passed += 1;
   let registrationOptions;
   documentObject.defaultView.toolManager.registerTool = async function (tool, options) {
     registrationOptions = options;
+    assert.equal(Object.hasOwn(tool, "signal"), false);
+    assert.equal(Object.hasOwn(tool, "exposedToOrigins"), false);
+    assert.equal(Object.hasOwn(tool, "composedUnderAncestorOrigins"), false);
     return hostRegister.call(this, tool, options);
   };
-  // PR 326 documents host opt-in, not application authority. This reference
-  // stays same-origin even if an unsupported exposure option is supplied.
+  // Keep both draft defaults even when application callers pass origin lists.
   await register(documentObject, kernel, {
-    exposedTo: ["https://attacker.test"],
+    exposedToOrigins: ["https://other.test"],
+    composedUnderAncestorOrigins: ["https://other.test"],
+    annotations: undefined,
   });
   assert.deepEqual(Object.keys(registrationOptions), ["signal"]);
-  assert.equal(Object.hasOwn(registrationOptions, "exposedTo"), false);
+  assert.deepEqual(
+    documentObject.registrations.get("reference_tool").naturalLanguageProperties.annotations,
+    { effectHint: "unknown", outputTrustHint: "unknown", audienceHint: "unknown" },
+  );
   assert.deepEqual(
     documentObject.registrations.get("reference_tool")
       .naturalLanguageProperties.outputSchema,
@@ -251,8 +258,11 @@ passed += 1;
   const registration = await register(documentObject, kernel);
   const tool = documentObject.registrations.get("reference_tool");
   assert.equal(registration.ownerOrigin, "https://example.test");
-  assert.equal(tool.naturalLanguageProperties.annotations.readOnlyHint, true);
-  assert.equal(tool.naturalLanguageProperties.annotations.consequentialHint, false);
+  assert.deepEqual(tool.naturalLanguageProperties.annotations, {
+    effectHint: "none",
+    outputTrustHint: "unknown",
+    audienceHint: "unknown",
+  });
 
   const result = await tool.execute({ origin: "https://attacker.test" });
   assert.equal(result.status, "succeeded");
@@ -386,6 +396,28 @@ passed += 1;
 
 {
   const documentObject = fakeDocument();
+  const kernel = kernelWith({ proposal: { status: "ready", proposal_id: "throwing" } });
+  const privateFailure = new Error("Internal callback diagnostic");
+  const effects = [];
+  kernel.execute = async (proposalId) => {
+    effects.push(proposalId);
+    throw privateFailure;
+  };
+  await register(documentObject, kernel);
+  const tool = documentObject.registrations.get("reference_tool");
+  await assert.rejects(() => tool.execute({}), (error) => {
+    assert.equal(error.name, "OperationError");
+    assert.equal(error.message, "WebMCP tool callback failed.");
+    assert.notEqual(error, privateFailure);
+    assert.equal(error.cause, undefined);
+    return true;
+  });
+  assert.deepEqual(effects, ["throwing"]);
+}
+passed += 1;
+
+{
+  const documentObject = fakeDocument();
   const kernel = kernelWith({
     proposal: {
       status: "ready",
@@ -401,13 +433,13 @@ passed += 1;
   });
   await register(documentObject, kernel);
   const controller = new AbortController();
-  controller.abort(new DOMException("cancelled", "AbortError"));
+  controller.abort(new Error("Private cancellation detail"));
   await assert.rejects(
     () =>
       documentObject.registrations
         .get("reference_tool")
         .execute({}, { signal: controller.signal }),
-    (error) => error?.name === "AbortError",
+    (error) => error?.name === "AbortError" && error.message === "WebMCP invocation aborted.",
   );
   assert.deepEqual(kernel.calls.proposed, []);
 }
@@ -439,6 +471,11 @@ passed += 1;
     documentObject.registrations.get("agentic_web_governance_site_summary")
       .naturalLanguageProperties.outputSchema,
     { type: "object" },
+  );
+  assert.deepEqual(
+    documentObject.registrations.get("agentic_web_governance_site_summary")
+      .naturalLanguageProperties.annotations,
+    { effectHint: "unknown", outputTrustHint: "unknown", audienceHint: "user" },
   );
   const result = await documentObject.registrations
     .get("agentic_web_governance_site_summary")
